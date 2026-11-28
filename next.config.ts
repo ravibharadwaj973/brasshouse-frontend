@@ -4,7 +4,7 @@ const config: NextConfig = {
   agentRules: false,
   async rewrites() {
     const backend = process.env.BACKEND_URL || "http://127.0.0.1:4000";
-    return ["products", "orders", "product-photos/:id"].map((path) => ({
+    return ["categories", "products", "orders", "product-photos/:id"].map((path) => ({
       source: "/api/" + path, destination: backend + "/api/" + path,
     }));
   },

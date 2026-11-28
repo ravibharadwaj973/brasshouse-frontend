@@ -1,16 +1,21 @@
-export const categories = ["Serveware", "Drinkware", "Puja", "Home & gifting"] as const;
-export type Category = typeof categories[number];
+export type CatalogCategory = { name: string; subcategories: string[] };
+export type ProductMedia = { kind: "image" | "video"; url: string };
 
 export type ProductInput = {
   name: string;
-  category: Category;
+  category: string;
+  subcategory?: string;
   description: string;
   price: number;
   stock: number;
   image: string;
+  media?: ProductMedia[];
+  displayPosition?: number | null;
   active: boolean;
 };
-export type Product = ProductInput & { id: string };
+export type Product = ProductInput & { id: string; salesPoints?: number; addedAt?: string };
+
+export type DeliveryLocation = { latitude: number; longitude: number; accuracy: number };
 
 export type Customer = {
   name: string;
@@ -19,6 +24,7 @@ export type Customer = {
   city: string;
   state: string;
   pin: string;
+  location?: DeliveryLocation;
 };
 
 export type OrderReceipt = { id: string; total: number; payment: "Cash on delivery" };

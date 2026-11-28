@@ -2,10 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { api, categories, json, money, productImage, type Customer, type OrderReceipt, type Product } from "./api";
+import { api, json, money, type CatalogCategory, type Customer, type DeliveryLocation, type OrderReceipt, type Product } from "./api";
+import DeliveryLocationPicker from "./delivery-location";
+import { catalogSorts, sortProducts, type CatalogSort } from "./catalog-sort";
+import ProductGallery from "./product-gallery";
 
 type Bag = Record<string, number>;
 const bagKey = "pitalhouse-bag";
+const featuredCategories = ["Serveware", "Drinkware", "Puja", "Home & gifting"];
 const descriptions = ["For the table", "For the daily pour", "For moments of prayer", "For a thoughtful gift"];
 const photos = ["bowl", "tumblers", "diya", "lota"];
 
@@ -28,7 +32,12 @@ function Icon({ name }: { name: "bag" | "spark" | "box" | "close" }) {
 export default function Shop({ about, instagram, facebook }: { about?: ReactNode; instagram?: string; facebook?: string }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [load, setLoad] = useState<"loading" | "ready" | "error">("loading");
-  const [category, setCategory] = useState<string>("All");
+  const [catalog, setCatalog] = useState<CatalogCategory[]>([]);
+  const [category, setCategory] = useState("");
+  const [subcategory, setSubcategory] = useState("");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<CatalogSort>("featured");
+  const [location, setLocation] = useState<DeliveryLocation>();
   const [bag, setBag] = useState<Bag>({});
   const [hydrated, setHydrated] = useState(false);
   const [panel, setPanel] = useState<"bag" | "checkout" | "receipt">("bag");
@@ -42,6 +51,7 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
 
   async function refresh() {
     setLoad("loading");
+    void api<CatalogCategory[]>("categories").then(setCatalog).catch(() => {});
     try {
       setProducts(await api<Product[]>("products"));
       setLoad("ready");
@@ -72,7 +82,15 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
   const total = lines.reduce((sum, line) => sum + (line.product?.price || 0) * line.quantity, 0);
   const canCheckout = lines.length > 0 && lines.length <= 30 && load === "ready" && lines.every((line) => (line.product?.stock ?? 0) >= line.quantity);
-  const shown = products.filter((product) => category === "All" || product.category === category);
+  const categoryNames = [...new Set([...featuredCategories, ...catalog.map(({ name }) => name), ...products.map((product) => product.category)])];
+  const subcategories = catalog.find(({ name }) => name === category)?.subcategories ?? [];
+  const additionalCategories = categoryNames.filter((name) => !featuredCategories.includes(name));
+  const search = query.trim().toLowerCase();
+  const shown = sortProducts(products.filter((product) =>
+    (!category || product.category === category) &&
+    (!subcategory || product.subcategory === subcategory) &&
+    (!search || [product.name, product.description, product.category, product.subcategory].some((text) => text?.toLowerCase().includes(search))),
+  ), sort);
 
   function editBag(id: string, quantity: number) {
     requestKey.current = "";
@@ -90,11 +108,21 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
   }
   function chooseCategory(value: string) {
     setCategory(value);
+    setSubcategory("");
+  }
+  function browseCategory(value: string) {
+    chooseCategory(value);
+    setQuery("");
   }
   async function checkout(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitted.current || !canCheckout) return;
-    const customer = Object.fromEntries(new FormData(event.currentTarget)) as Customer;
+    const fields = new FormData(event.currentTarget);
+    const value = (name: string) => String(fields.get(name) ?? "");
+    const customer: Customer = {
+      name: value("name"), phone: value("phone"), address: value("address"),
+      city: value("city"), state: value("state"), pin: value("pin"), location,
+    };
     requestKey.current ||= crypto.randomUUID();
     submitted.current = true;
     setPending(true);
@@ -106,6 +134,7 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
       }));
       setReceipt(response);
       setBag({});
+      setLocation(undefined);
       requestKey.current = "";
       setPanel("receipt");
       void refresh();
@@ -123,7 +152,7 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
     <header className="header wrap">
       <Brand home={!about}/>
       <nav aria-label="Main navigation">
-        <Link href={about ? "/#shop" : "#shop"} onClick={() => chooseCategory("All")}>Shop</Link>
+        <Link href={about ? "/#shop" : "#shop"} onClick={() => browseCategory("")}>Shop</Link>
         <Link href={about ? "/#collections" : "#collections"}>Collections</Link>
         <Link href="/about" aria-current={about ? "page" : undefined}>About</Link>
       </nav>
@@ -135,34 +164,45 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
           <p className="eyebrow"><Icon name="spark"/> THE BRASS COLLECTION</p>
           <h1 id="hero-title">A little brass.<br/><em>A lot of warmth.</em></h1>
           <p>Brass pieces for the way you gather, give, and make a home.</p>
-          <a className="button button-gold" href="#shop" onClick={() => chooseCategory("All")}>Shop the collection</a>
+          <a className="button button-gold" href="#shop" onClick={() => browseCategory("")}>Shop the collection</a>
         </div>
         <div className="hero-image"><img src="/images/hero.webp" alt="Hammered brass vessels and a glowing diya in warm sunlight" fetchPriority="high"/></div>
       </section>
 
       <section className="wrap collections" id="collections" aria-labelledby="collections-title">
-        <div className="section-head"><div><p className="eyebrow">THE BRASSHOUSE COLLECTIONS</p><h2 id="collections-title">Find your kind of brass.</h2></div><a className="text-link" href="#shop" onClick={() => chooseCategory("All")}>Shop all pieces</a></div>
+        <div className="section-head"><div><p className="eyebrow">THE BRASSHOUSE COLLECTIONS</p><h2 id="collections-title">Find your kind of brass.</h2></div><a className="text-link" href="#shop" onClick={() => browseCategory("")}>Shop all pieces</a></div>
         <div className="collection-grid">
-          {categories.map((item, index) => <a href="#shop" onClick={() => chooseCategory(item)} key={item} className="collection-card">
+          {featuredCategories.map((item, index) => <a href="#shop" onClick={() => browseCategory(item)} key={item} className="collection-card">
             <img src={"/images/" + photos[index] + ".webp"} alt="" loading="lazy"/>
             <span><strong>{item}</strong><small>{descriptions[index]}</small></span>
           </a>)}
         </div>
+        {additionalCategories.length > 0 && <nav className="more-collections" aria-label="More collections">
+          {additionalCategories.map((name) => <a className="button button-outline" key={name} href="#shop" onClick={() => browseCategory(name)}>{name}</a>)}
+        </nav>}
       </section>
 
       <section className="shop" id="shop" aria-labelledby="shop-title">
         <div className="wrap">
-          <div className="section-head"><div><p className="eyebrow">THE SHOP</p><h2 id="shop-title">{category === "All" ? "Explore the collection" : category}</h2></div>
-            <label className="filter">Category <select value={category} onChange={(event) => chooseCategory(event.target.value)}><option value="All">All categories</option>{categories.map((item) => <option key={item}>{item}</option>)}</select></label>
+          <div className="section-head"><div><p className="eyebrow">THE SHOP</p><h2 id="shop-title">{subcategory || category || "Explore the collection"}</h2></div></div>
+          <div className="catalog-filters">
+              <label className="filter">Search <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search products"/></label>
+              <label className="filter">Category <select value={category} onChange={(event) => chooseCategory(event.target.value)}><option value="">All categories</option>{categoryNames.map((item) => <option key={item}>{item}</option>)}</select></label>
+              {subcategories.length > 0 && <label className="filter">Subcategory <select value={subcategory} onChange={(event) => setSubcategory(event.target.value)}>
+                <option value="">All subcategories</option>{subcategories.map((item) => <option key={item}>{item}</option>)}
+              </select></label>}
+              <label className="filter">Sort by <select value={sort} onChange={(event) => setSort(event.target.value as CatalogSort)}>
+                {Object.entries(catalogSorts).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select></label>
           </div>
           {load === "loading" && <p role="status">Loading the collection…</p>}
           {load === "error" && <p role="alert">The collection is temporarily unavailable. <button className="text-link" onClick={refresh}>Try again</button></p>}
-          {load === "ready" && !shown.length && <p>There are no products in this category at the moment.</p>}
+          {load === "ready" && <p className="catalog-result" role="status">{shown.length ? shown.length + (shown.length === 1 ? " product" : " products") : "No products match your search or filters."}</p>}
           <div className="products">
             {shown.map((product) => <article className="product" key={product.id}>
-              <div className="product-image"><img src={productImage(product.image) || undefined} alt={product.name} loading="lazy"/></div>
+              <ProductGallery product={product}/>
               <div className="product-content">
-                <p className="product-category">{product.category}</p>
+                <p className="product-category">{[product.category, product.subcategory].filter(Boolean).join(" / ")}</p>
                 <h3>{product.name}</h3>
                 <p className="description">{product.description}</p>
                 <div className="product-action"><strong>{money(product.price)}</strong>
@@ -189,7 +229,7 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
     </div></footer>
 
     <div className="sr-only" aria-live="polite">{notice}</div>
-    <dialog ref={dialog} aria-labelledby="dialog-title" onCancel={(event) => { if (pending) event.preventDefault(); }}>
+    <dialog ref={dialog} aria-labelledby="dialog-title" onClose={() => { setLocation(undefined); setPanel("bag"); }} onCancel={(event) => { if (pending) event.preventDefault(); }}>
       <div className="dialog-header"><h2 id="dialog-title">{panel === "receipt" ? "Order placed" : panel === "checkout" ? "Checkout" : "Your bag"}</h2><button className="icon-button" disabled={pending} aria-label="Close" onClick={() => dialog.current?.close()}><Icon name="close"/></button></div>
       {panel === "bag" && <>
         {!lines.length ? <p>Your bag is empty.</p> : <ul className="bag-lines">{lines.map(({ id, quantity, product }) => <li key={id}>
@@ -199,11 +239,12 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
         {lines.length > 0 && <><p className="total"><span>Total</span><strong>{money(total)}</strong></p>{!canCheckout && <p>Adjust unavailable quantities to continue.</p>}<button className="button button-solid full" disabled={!canCheckout} onClick={() => { setError(""); setPanel("checkout"); }}>Continue to checkout</button></>}
       </>}
       {panel === "checkout" && <form onSubmit={checkout} className="checkout">
-        <button className="text-link back" type="button" disabled={pending} onClick={() => setPanel("bag")}>Back to bag</button>
+        <button className="text-link back" type="button" disabled={pending} onClick={() => { setLocation(undefined); setPanel("bag"); }}>Back to bag</button>
         <label>Full name<input name="name" autoComplete="name" required minLength={2} maxLength={90}/></label>
         <label>Mobile number<input name="phone" type="tel" autoComplete="tel" required maxLength={18}/></label>
         <label>Street address<textarea name="address" autoComplete="street-address" required minLength={5} maxLength={250}/></label>
         <div className="checkout-row"><label>City<input name="city" autoComplete="address-level2" required maxLength={80}/></label><label>State<input name="state" autoComplete="address-level1" required maxLength={80}/></label><label>PIN code<input name="pin" autoComplete="postal-code" inputMode="numeric" pattern="[1-9][0-9]{5}" required maxLength={6}/></label></div>
+        <DeliveryLocationPicker value={location} onChange={setLocation} disabled={pending}/>
         <div className="payment"><Icon name="box"/><div><strong>Cash on delivery</strong><br/>Pay when your order arrives.</div></div>
         <p className="total"><span>Due on delivery</span><strong>{money(total)}</strong></p>
         {error && <p role="alert" className="error">{error}</p>}
