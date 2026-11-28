@@ -1,17 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { DeliveryLocation } from "./api";
+import { api, json, type DeliveryAddress, type DeliveryLocation } from "./api";
 
-export default function DeliveryLocationPicker({ value, onChange, disabled }: {
+export default function DeliveryLocationPicker({ value, onChange, prepareAutofill, disabled }: {
   value?: DeliveryLocation;
   onChange: (location: DeliveryLocation | undefined) => void;
+  prepareAutofill: () => (address: DeliveryAddress) => number;
   disabled: boolean;
 }) {
-  const [locating, setLocating] = useState(false);
+  const [phase, setPhase] = useState<"location" | "address">();
   const [message, setMessage] = useState("");
   const request = useRef(0);
-  useEffect(() => () => { request.current++; }, []);
+  const lookup = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    request.current++;
+    lookup.current?.abort();
+  }, []);
 
   function locate() {
     if (!window.isSecureContext || !navigator.geolocation) {
@@ -19,15 +24,40 @@ export default function DeliveryLocationPicker({ value, onChange, disabled }: {
       return;
     }
     const attempt = ++request.current;
-    setLocating(true);
+    const apply = prepareAutofill();
+    setPhase("location");
     setMessage("");
-    navigator.geolocation.getCurrentPosition(({ coords }) => {
+    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
       if (attempt !== request.current) return;
-      onChange({ latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy });
-      setLocating(false);
+      const location = { latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy };
+      onChange(location);
+      setPhase("address");
+      const controller = new AbortController();
+      lookup.current = controller;
+      try {
+        const address = await api<DeliveryAddress>("delivery-address", {
+          ...json("POST", location), signal: controller.signal,
+        });
+        if (attempt !== request.current) return;
+        const filled = apply(address);
+        setMessage(filled === 4
+          ? "Address filled in. Review the house or flat number before placing your order."
+          : filled
+            ? "Some address fields were filled in. Review and complete the delivery address."
+            : "Your typed address was kept. Check the details before placing your order.");
+      } catch (error) {
+        if (attempt === request.current) {
+          setMessage(error instanceof Error ? error.message : "Enter your delivery address manually.");
+        }
+      } finally {
+        if (attempt === request.current) {
+          lookup.current = null;
+          setPhase(undefined);
+        }
+      }
     }, (error) => {
       if (attempt !== request.current) return;
-      setLocating(false);
+      setPhase(undefined);
       setMessage(error.code === 1
         ? "Location permission was denied. You can continue with your typed address."
         : "We couldn’t get your location. Try again or continue with your typed address.");
@@ -36,14 +66,16 @@ export default function DeliveryLocationPicker({ value, onChange, disabled }: {
 
   return <fieldset className="delivery-location" disabled={disabled}>
     <legend>Delivery location (optional)</legend>
-    <p>Share your current location only if you’re at the delivery address. The pin is sent with your order.</p>
+    <p>Use this when you’re at the delivery address. We send your coordinates to Geoapify for address suggestions and include the pin with your order.</p>
     <div className="location-actions">
-      <button className="button button-outline" type="button" disabled={locating} onClick={locate}>
-        {locating ? "Finding your location…" : value ? "Update location" : "Use my location"}
+      <button className="button button-outline" type="button" disabled={Boolean(phase)} onClick={locate}>
+        {phase === "location" ? "Finding your location…" : phase === "address" ? "Looking up your address…" : value ? "Update location" : "Use my location"}
       </button>
       {value && <button className="text-link" type="button" onClick={() => {
         request.current++;
-        setLocating(false);
+        lookup.current?.abort();
+        lookup.current = null;
+        setPhase(undefined);
         setMessage("");
         onChange(undefined);
       }}>Remove location</button>}
@@ -52,5 +84,6 @@ export default function DeliveryLocationPicker({ value, onChange, disabled }: {
       {value && <p>Delivery pin added. Estimated accuracy ±{Math.round(value.accuracy)} m.</p>}
       {message && <p>{message}</p>}
     </div>
+    {value && <small className="location-attribution">Address lookup by <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a> and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></small>}
   </fieldset>;
 }

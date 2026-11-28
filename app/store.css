@@ -98,6 +98,8 @@ dialog::backdrop { background:#20110bb0; }
 .delivery-location { margin:0; min-width:0; border:1px solid var(--line); padding:10px 12px; font-size:.9rem; }
 .delivery-location legend { padding:0 4px; font-weight:700; }
 .location-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-block:8px; }
+.location-attribution { display:block; margin-top:6px; color:var(--muted); }
+.location-attribution a { text-decoration:underline; }
 .back { justify-self:start; }
 .payment { display:flex; align-items:center; gap:10px; padding:12px; background:var(--cream); }
 .error { color:#8f2920; }

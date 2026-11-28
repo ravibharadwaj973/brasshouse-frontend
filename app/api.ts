@@ -16,6 +16,7 @@ export type ProductInput = {
 export type Product = ProductInput & { id: string; salesPoints?: number; addedAt?: string };
 
 export type DeliveryLocation = { latitude: number; longitude: number; accuracy: number };
+export type DeliveryAddress = { address: string; city: string; state: string; pin: string };
 
 export type Customer = {
   name: string;

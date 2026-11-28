@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api, json, money, type CatalogCategory, type Customer, type DeliveryLocation, type OrderReceipt, type Product } from "./api";
 import DeliveryLocationPicker from "./delivery-location";
+import { prepareAddressAutofill } from "./address-autofill";
 import { catalogSorts, sortProducts, type CatalogSort } from "./catalog-sort";
 import ProductGallery from "./product-gallery";
 
@@ -48,6 +49,7 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
   const requestKey = useRef("");
   const submitted = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const checkoutForm = useRef<HTMLFormElement>(null);
 
   async function refresh() {
     setLoad("loading");
@@ -238,13 +240,13 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
         </li>)}</ul>}
         {lines.length > 0 && <><p className="total"><span>Total</span><strong>{money(total)}</strong></p>{!canCheckout && <p>Adjust unavailable quantities to continue.</p>}<button className="button button-solid full" disabled={!canCheckout} onClick={() => { setError(""); setPanel("checkout"); }}>Continue to checkout</button></>}
       </>}
-      {panel === "checkout" && <form onSubmit={checkout} className="checkout">
+      {panel === "checkout" && <form ref={checkoutForm} onSubmit={checkout} className="checkout">
         <button className="text-link back" type="button" disabled={pending} onClick={() => { setLocation(undefined); setPanel("bag"); }}>Back to bag</button>
         <label>Full name<input name="name" autoComplete="name" required minLength={2} maxLength={90}/></label>
         <label>Mobile number<input name="phone" type="tel" autoComplete="tel" required maxLength={18}/></label>
         <label>Street address<textarea name="address" autoComplete="street-address" required minLength={5} maxLength={250}/></label>
         <div className="checkout-row"><label>City<input name="city" autoComplete="address-level2" required maxLength={80}/></label><label>State<input name="state" autoComplete="address-level1" required maxLength={80}/></label><label>PIN code<input name="pin" autoComplete="postal-code" inputMode="numeric" pattern="[1-9][0-9]{5}" required maxLength={6}/></label></div>
-        <DeliveryLocationPicker value={location} onChange={setLocation} disabled={pending}/>
+        <DeliveryLocationPicker value={location} onChange={setLocation} prepareAutofill={() => prepareAddressAutofill(checkoutForm.current)} disabled={pending}/>
         <div className="payment"><Icon name="box"/><div><strong>Cash on delivery</strong><br/>Pay when your order arrives.</div></div>
         <p className="total"><span>Due on delivery</span><strong>{money(total)}</strong></p>
         {error && <p role="alert" className="error">{error}</p>}
