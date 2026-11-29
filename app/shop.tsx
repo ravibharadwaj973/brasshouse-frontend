@@ -225,7 +225,13 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
                 <p className="product-category">{[product.category, product.subcategory].filter(Boolean).join(" / ")}</p>
                 <h3>{product.name}</h3>
                 <p className="description">{product.description}</p>
-                <div className="product-action"><strong>{money(product.price)}</strong>
+                {product.size && <p className="product-size"><strong>Size</strong> {product.size}</p>}
+                <div className="product-action">
+                  {product.originalPrice != null && product.originalPrice > product.price ?
+                    <div className="product-prices">
+                      <span className="product-original-price">Was <s>{money(product.originalPrice)}</s></span>
+                      <strong>Now {money(product.price)}</strong>
+                    </div> : <strong>{money(product.price)}</strong>}
                   <button className="button button-outline" disabled={(bag[product.id] ?? 0) >= Math.min(99, product.stock)} onClick={() => addToBag(product)}>{!product.stock ? "Sold out" : (bag[product.id] ?? 0) >= Math.min(99, product.stock) ? "Limit reached" : "Add to bag"}</button>
                 </div>
               </div>
