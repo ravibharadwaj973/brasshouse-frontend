@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { api, json, money, type CatalogCategory, type Customer, type DeliveryLocation, type OrderReceipt, type Product } from "./api";
+import { api, json, money, type CatalogCategory, type Customer, type DeliveryLocation, type OrderReceipt, type Product, type ProductVariant } from "./api";
 import DeliveryLocationPicker from "./delivery-location";
 import { prepareAddressAutofill } from "./address-autofill";
 import { catalogSorts, sortProducts, type CatalogSort } from "./catalog-sort";
@@ -13,6 +13,8 @@ import ProductExcerpt from "./product-excerpt";
 type Bag = Record<string, number>;
 type BagNotice = { product: string; quantity: number; inBag: boolean };
 const bagKey = "pitalhouse-bag";
+const lineKey = (productId: string, option?: ProductVariant) => option ? productId + ":" + option.id : productId;
+const variantLabel = ({ size, design }: ProductVariant) => [size && "Size: " + size, design && "Design: " + design].filter(Boolean).join(" · ");
 const featuredCategories = ["Serveware", "Drinkware", "Puja", "Home & gifting"];
 const descriptions = ["For the table", "For the daily pour", "For moments of prayer", "For a thoughtful gift"];
 const photos = ["bowl", "tumblers", "diya", "lota"];
@@ -43,6 +45,7 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
   const [sort, setSort] = useState<CatalogSort>("featured");
   const [location, setLocation] = useState<DeliveryLocation>();
   const [bag, setBag] = useState<Bag>({});
+  const [variantId, setVariantId] = useState("");
   const [hydrated, setHydrated] = useState(false);
   const [panel, setPanel] = useState<"bag" | "checkout" | "receipt">("bag");
   const [receipt, setReceipt] = useState<OrderReceipt>();
@@ -80,7 +83,7 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
       const data: unknown = JSON.parse(localStorage.getItem(bagKey) || "{}");
       if (data && typeof data === "object" && !Array.isArray(data)) {
         setBag(Object.fromEntries(Object.entries(data).filter(([id, qty]) =>
-          /^[\w-]+$/.test(id) && typeof qty === "number" && Number.isInteger(qty) && qty > 0 && qty <= 99)));
+          /^[\w-]+(?::[a-f0-9-]{36})?$/i.test(id) && typeof qty === "number" && Number.isInteger(qty) && qty > 0 && qty <= 99)));
       }
     } catch {
       // Shopping stays available when browser storage is blocked.
@@ -109,10 +112,16 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
   const bestsellers = products.filter((product) => product.bestseller === true);
   const featuredProducts = isHome ? homepageProducts(products) : [];
   const selectedProduct = products.find(({ id }) => id === productId);
-  const lines = Object.entries(bag).map(([id, quantity]) => ({ id, quantity, product: products.find((item) => item.id === id) }));
+  const lines = Object.entries(bag).map(([id, quantity]) => {
+    const [productId, optionId] = id.split(":");
+    const product = products.find((item) => item.id === productId);
+    const option = product?.variants?.find((variant) => variant.id === optionId);
+    const selection = optionId || product?.variants?.length ? option : product;
+    return { id, productId, variantId: optionId, product, option, selection, quantity };
+  });
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
-  const total = lines.reduce((sum, line) => sum + (line.product?.price || 0) * line.quantity, 0);
-  const canCheckout = lines.length > 0 && lines.length <= 30 && load === "ready" && lines.every((line) => (line.product?.stock ?? 0) >= line.quantity);
+  const total = lines.reduce((sum, line) => sum + (line.selection?.price ?? 0) * line.quantity, 0);
+  const canCheckout = lines.length > 0 && lines.length <= 30 && load === "ready" && lines.every((line) => (line.selection?.stock ?? 0) >= line.quantity);
   const categoryNames = [...new Set([...featuredCategories, ...catalog.map(({ name }) => name), ...products.map((product) => product.category)])];
   const subcategories = catalog.find(({ name }) => name === category)?.subcategories ?? [];
   const additionalCategories = categoryNames.filter((name) => !featuredCategories.includes(name));
@@ -120,7 +129,8 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
   const shown = sortProducts(products.filter((product) =>
     (!category || product.category === category) &&
     (!subcategory || product.subcategory === subcategory) &&
-    (!search || [product.name, product.description, product.category, product.subcategory].some((text) => text?.toLowerCase().includes(search))),
+    (!search || [product.name, product.description, product.category, product.subcategory,
+      ...(product.variants ?? []).map(variantLabel)].some((text) => text?.toLowerCase().includes(search))),
   ), sort);
 
   function editBag(id: string, quantity: number) {
@@ -132,11 +142,13 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
       return next;
     });
   }
-  function addToBag(product: Product, inBag = false) {
-    const quantity = (bag[product.id] ?? 0) + 1;
-    if (quantity > Math.min(99, product.stock)) return;
-    editBag(product.id, quantity);
-    setNotice({ product: product.name, quantity, inBag });
+  function addToBag(product: Product, option?: ProductVariant, inBag = false) {
+    if (product.variants?.length && !option) return;
+    const id = lineKey(product.id, option);
+    const quantity = (bag[id] ?? 0) + 1;
+    if (quantity > Math.min(99, (option ?? product).stock)) return;
+    editBag(id, quantity);
+    setNotice({ product: option ? product.name + " · " + variantLabel(option) : product.name, quantity, inBag });
   }
   function openBag() {
     setNotice(undefined);
@@ -164,7 +176,7 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
     try {
       const response = await api<OrderReceipt>("orders", json("POST", {
         customer, requestKey: requestKey.current, expectedTotal: total,
-        items: lines.map(({ id, quantity }) => ({ productId: id, quantity })),
+        items: lines.map(({ productId, variantId: optionId, quantity }) => ({ productId, variantId: optionId, quantity })),
       }));
       setReceipt(response);
       setBag({});
@@ -182,17 +194,36 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
   }
 
   function purchase(product: Product, detail = false) {
-    const limitReached = (bag[product.id] ?? 0) >= Math.min(99, product.stock);
-    return <div className="product-action">
-      {product.originalPrice != null && product.originalPrice > product.price ?
-        <div className="product-prices">
-          <span className="product-original-price">Was <s>{money(product.originalPrice)}</s></span>
-          <strong>Now {money(product.price)}</strong>
-        </div> : <strong>{money(product.price)}</strong>}
-      <button className={detail ? "button button-solid" : "button button-outline"} disabled={limitReached} onClick={() => addToBag(product)}>
-        {!product.stock ? "Sold out" : limitReached ? "Limit reached" : "Add to bag"}
-      </button>
+    const variants = product.variants ?? [];
+    if (variants.length && !detail) return <div className="product-action">
+      <strong>From {money(product.price)}</strong>
+      <Link className="button button-outline" href={"/product/" + encodeURIComponent(product.id)}>Choose options</Link>
     </div>;
+    const option = detail ? variants.find(({ id }) => id === variantId) : undefined;
+    const selection = option ?? product;
+    const needsOption = variants.length > 0 && !option;
+    const limitReached = (bag[lineKey(product.id, option)] ?? 0) >= Math.min(99, selection.stock);
+    return <>
+      {variants.length > 0 && <label className="product-option">Size or design
+        <select value={option?.id ?? ""} onChange={(event) => setVariantId(event.target.value)}>
+          <option value="">Choose an option</option>
+          {variants.map((variant) => <option key={variant.id} value={variant.id} disabled={!variant.stock}>
+            {variantLabel(variant)}{variant.stock ? "" : " · Sold out"}
+          </option>)}
+        </select>
+      </label>}
+      <div className="product-action">
+        {selection.originalPrice != null && selection.originalPrice > selection.price ?
+          <div className="product-prices">
+            <span className="product-original-price">Was <s>{money(selection.originalPrice)}</s></span>
+            <strong>Now {money(selection.price)}</strong>
+          </div> : <strong>{needsOption ? "From " : ""}{money(selection.price)}</strong>}
+        <button className={detail ? "button button-solid" : "button button-outline"} disabled={needsOption || limitReached}
+          onClick={() => addToBag(product, option)}>
+          {needsOption ? "Choose an option" : !selection.stock ? "Sold out" : limitReached ? "Limit reached" : "Add to bag"}
+        </button>
+      </div>
+    </>;
   }
 
   function productGrid(items: Product[]) {
@@ -205,7 +236,7 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
             <p className="product-category">{[product.category, product.subcategory].filter(Boolean).join(" / ")}</p>
             <h3><Link href={href}>{product.name}</Link></h3>
             <ProductExcerpt description={product.description} name={product.name} href={href}/>
-            {product.size && <p className="product-size"><strong>Size</strong> {product.size}</p>}
+            {product.size && !product.variants?.length && <p className="product-size"><strong>Size</strong> {product.size}</p>}
             {purchase(product)}
           </div>
         </article>;
@@ -244,7 +275,7 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
           <p className="product-category">{[selectedProduct.category, selectedProduct.subcategory].filter(Boolean).join(" / ")}</p>
           <h1>{selectedProduct.name}</h1>
           <p className="description">{selectedProduct.description}</p>
-          {selectedProduct.size && <p className="product-size"><strong>Size</strong> {selectedProduct.size}</p>}
+          {selectedProduct.size && !selectedProduct.variants?.length && <p className="product-size"><strong>Size</strong> {selectedProduct.size}</p>}
           {purchase(selectedProduct, true)}
         </div>
       </article>}
@@ -331,10 +362,16 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
       <div className="dialog-header"><h2 id="dialog-title">{panel === "receipt" ? "Order placed" : panel === "checkout" ? "Checkout" : "Your bag"}</h2><button className="icon-button" disabled={pending} aria-label="Close" onClick={() => dialog.current?.close()}><Icon name="close"/></button></div>
       {panel === "bag" && <>
         <div className="bag-toast" role="status" aria-atomic="true">{notice?.inBag && confirmation}</div>
-        {!lines.length ? <p>Your bag is empty.</p> : <ul className="bag-lines">{lines.map(({ id, quantity, product }) => <li key={id}>
-          <div><strong>{product?.name || "Unavailable item"}</strong><br/>{product && money(product.price * quantity)}</div>
-          <div className="quantity"><button aria-label={"Decrease " + (product?.name || "item")} onClick={() => { editBag(id, quantity - 1); setNotice(undefined); }}>−</button><span>{quantity}</span><button aria-label={"Increase " + (product?.name || "item")} disabled={!product || quantity >= Math.min(product.stock, 99)} onClick={() => product && addToBag(product, true)}>+</button></div>
-        </li>)}</ul>}
+        {!lines.length ? <p>Your bag is empty.</p> : <ul className="bag-lines">{lines.map(({ id, quantity, product, option, selection }) => {
+          const name = product?.name ?? "Unavailable item";
+          const label = option && variantLabel(option);
+          const description = label ? name + ", " + label : name;
+          return <li key={id}>
+            <div><strong>{name}</strong>{label && <p>{label}</p>}<p>{selection ? money(selection.price * quantity) : "This option is unavailable."}</p></div>
+            <div className="quantity"><button aria-label={"Decrease " + description} onClick={() => { editBag(id, quantity - 1); setNotice(undefined); }}>−</button><span>{quantity}</span>
+              <button aria-label={"Increase " + description} disabled={!selection || quantity >= Math.min(selection.stock, 99)} onClick={() => product && addToBag(product, option, true)}>+</button></div>
+          </li>;
+        })}</ul>}
         {lines.length > 0 && <><p className="total"><span>Total</span><strong>{money(total)}</strong></p>{!canCheckout && <p>Adjust unavailable quantities to continue.</p>}<button className="button button-solid full" disabled={!canCheckout} onClick={() => { setNotice(undefined); setError(""); setPanel("checkout"); }}>Continue to checkout</button></>}
       </>}
       {panel === "checkout" && <form ref={checkoutForm} onSubmit={checkout} className="checkout">

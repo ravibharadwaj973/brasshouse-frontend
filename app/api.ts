@@ -1,5 +1,13 @@
 export type CatalogCategory = { name: string; subcategories: string[] };
 export type ProductMedia = { kind: "image" | "video"; url: string };
+export type ProductVariant = {
+  id: string;
+  size?: string;
+  design?: string;
+  price: number;
+  originalPrice?: number | null;
+  stock: number;
+};
 
 export type ProductInput = {
   name: string;
@@ -13,6 +21,7 @@ export type ProductInput = {
   stock: number;
   image: string;
   media?: ProductMedia[];
+  variants?: ProductVariant[];
   displayPosition?: number | null;
   active: boolean;
 };
