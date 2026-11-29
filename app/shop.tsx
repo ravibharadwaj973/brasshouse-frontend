@@ -32,11 +32,11 @@ function Icon({ name }: { name: "bag" | "spark" | "box" | "close" }) {
   return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.45" aria-hidden="true">{art[name]}</svg>;
 }
 
-export default function Shop({ about, productId, instagram, facebook }: { about?: ReactNode; productId?: string; instagram?: string; facebook?: string }) {
+export default function Shop({ about, productId, catalogCategory, instagram, facebook }: { about?: ReactNode; productId?: string; catalogCategory?: string; instagram?: string; facebook?: string }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [load, setLoad] = useState<"loading" | "ready" | "error">("loading");
   const [catalog, setCatalog] = useState<CatalogCategory[]>([]);
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState(catalogCategory ?? "");
   const [subcategory, setSubcategory] = useState("");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<CatalogSort>("featured");
@@ -87,7 +87,9 @@ export default function Shop({ about, productId, instagram, facebook }: { about?
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  const isHome = !about && productId === undefined;
+  const isCatalog = catalogCategory !== undefined;
+  const isHome = !about && productId === undefined && !isCatalog;
+  const bestsellers = products.filter((product) => product.bestseller === true).slice(0, 4);
   const selectedProduct = products.find(({ id }) => id === productId);
   const lines = Object.entries(bag).map(([id, quantity]) => ({ id, quantity, product: products.find((item) => item.id === id) }));
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
@@ -127,10 +129,6 @@ export default function Shop({ about, productId, instagram, facebook }: { about?
   function chooseCategory(value: string) {
     setCategory(value);
     setSubcategory("");
-  }
-  function browseCategory(value: string) {
-    chooseCategory(value);
-    setQuery("");
   }
   async function checkout(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -179,6 +177,27 @@ export default function Shop({ about, productId, instagram, facebook }: { about?
     </div>;
   }
 
+  function productGrid(items: Product[]) {
+    return <div className="products">
+      {items.map((product) => {
+        const href = "/product/" + encodeURIComponent(product.id);
+        return <article className="product" key={product.id}>
+          <ProductGallery product={product} previewHref={href}/>
+          <div className="product-content">
+            <p className="product-category">{[product.category, product.subcategory].filter(Boolean).join(" / ")}</p>
+            <h3><Link href={href}>{product.name}</Link></h3>
+            <ProductExcerpt description={product.description} name={product.name} href={href}/>
+            {product.size && <p className="product-size"><strong>Size</strong> {product.size}</p>}
+            {purchase(product)}
+          </div>
+        </article>;
+      })}
+    </div>;
+  }
+
+  const catalogStatus = load === "loading" ? <p role="status">Loading the collection…</p> :
+    load === "error" ? <p role="alert">The collection is temporarily unavailable. <button className="text-link" onClick={refresh}>Try again</button></p> : null;
+
   const confirmation = notice && <div className="bag-notice">
     <Icon name="bag"/>
     <div><strong>Added to your bag</strong><p>{notice.product} · Qty {notice.quantity}</p></div>
@@ -189,14 +208,15 @@ export default function Shop({ about, productId, instagram, facebook }: { about?
     <header className="header wrap">
       <Brand home={isHome}/>
       <nav aria-label="Main navigation">
-        <Link href={isHome ? "#shop" : "/#shop"} onClick={() => browseCategory("")}>Shop</Link>
+        <Link href="/products" aria-current={isCatalog ? "page" : undefined}>Products</Link>
+        <Link href={isHome ? "#bestsellers" : "/#bestsellers"}>Bestsellers</Link>
         <Link href={isHome ? "#collections" : "/#collections"}>Collections</Link>
         <Link href="/about" aria-current={about ? "page" : undefined}>About</Link>
       </nav>
       <button className="bag-button" onClick={openBag}><Icon name="bag"/> Bag <span>{count}</span></button>
     </header>
     <main>{productId !== undefined && <section className="wrap product-detail">
-      <Link className="text-link" href="/#shop">Back to shop</Link>
+      <Link className="text-link" href="/products">Back to products</Link>
       {load === "loading" && <p role="status">Loading product…</p>}
       {load === "error" && <p role="alert">The product is temporarily unavailable. <button className="text-link" onClick={refresh}>Try again</button></p>}
       {load === "ready" && !selectedProduct && <h1>Product unavailable</h1>}
@@ -218,27 +238,45 @@ export default function Shop({ about, productId, instagram, facebook }: { about?
           <p className="eyebrow"><Icon name="spark"/> THE BRASS COLLECTION</p>
           <h1 id="hero-title">A little brass.<br/><em>A lot of warmth.</em></h1>
           <p>Brass pieces for the way you gather, give, and make a home.</p>
-          <a className="button button-gold" href="#shop" onClick={() => browseCategory("")}>Shop the collection</a>
+          <Link className="button button-gold" href="/products">Shop the collection</Link>
         </div>
         <div className="hero-image"><img src="/images/brasshouse-cover.webp" alt="Sunlit living room styled with brass sconces, a planter, and barware" width={1584} height={672} fetchPriority="high"/></div>
       </section>
 
+      <section className="shop" id="bestsellers" aria-labelledby="bestsellers-title">
+        <div className="wrap" id="shop">
+          <div className="section-head">
+            <h2 id="bestsellers-title">Bestsellers</h2>
+            <Link className="text-link" href="/products">View all products</Link>
+          </div>
+          {catalogStatus}
+          {load === "ready" && !bestsellers.length && <p className="catalog-result">No bestsellers featured yet.</p>}
+          {productGrid(bestsellers)}
+        </div>
+      </section>
+
       <section className="wrap collections" id="collections" aria-labelledby="collections-title">
-        <div className="section-head"><div><p className="eyebrow">THE BRASSHOUSE COLLECTIONS</p><h2 id="collections-title">Find your kind of brass.</h2></div><a className="text-link" href="#shop" onClick={() => browseCategory("")}>Shop all pieces</a></div>
+        <div className="section-head"><div><p className="eyebrow">THE BRASSHOUSE COLLECTIONS</p><h2 id="collections-title">Find your kind of brass.</h2></div><Link className="text-link" href="/products">Shop all pieces</Link></div>
         <div className="collection-grid">
-          {featuredCategories.map((item, index) => <a href="#shop" onClick={() => browseCategory(item)} key={item} className="collection-card">
+          {featuredCategories.map((item, index) => <Link href={{ pathname: "/products", query: { category: item } }} key={item} className="collection-card">
             <img src={"/images/" + photos[index] + ".webp"} alt="" loading="lazy"/>
             <span><strong>{item}</strong><small>{descriptions[index]}</small></span>
-          </a>)}
+          </Link>)}
         </div>
         {additionalCategories.length > 0 && <nav className="more-collections" aria-label="More collections">
-          {additionalCategories.map((name) => <a className="button button-outline" key={name} href="#shop" onClick={() => browseCategory(name)}>{name}</a>)}
+          {additionalCategories.map((name) => <Link className="button button-outline" key={name} href={{ pathname: "/products", query: { category: name } }}>{name}</Link>)}
         </nav>}
       </section>
 
+      <section className="about-teaser wrap" id="about" aria-labelledby="about-teaser-title">
+        <div><h2 id="about-teaser-title">About Brasshouse</h2><p>Explore how we bring the warmth of brass into lighting, décor, barware and tableware.</p></div>
+        <Link className="button button-outline" href="/about">Read our story</Link>
+      </section>
+    </>}
+    {isCatalog &&
       <section className="shop" id="shop" aria-labelledby="shop-title">
         <div className="wrap">
-          <div className="section-head"><div><p className="eyebrow">THE SHOP</p><h2 id="shop-title">{subcategory || category || "Explore the collection"}</h2></div></div>
+          <div className="section-head"><div><p className="eyebrow">THE SHOP</p><h1 id="shop-title">{subcategory || category || "All products"}</h1></div></div>
           <div className="catalog-filters">
               <label className="filter">Search <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search products"/></label>
               <label className="filter">Category <select value={category} onChange={(event) => chooseCategory(event.target.value)}><option value="">All categories</option>{categoryNames.map((item) => <option key={item}>{item}</option>)}</select></label>
@@ -249,32 +287,12 @@ export default function Shop({ about, productId, instagram, facebook }: { about?
                 {Object.entries(catalogSorts).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select></label>
           </div>
-          {load === "loading" && <p role="status">Loading the collection…</p>}
-          {load === "error" && <p role="alert">The collection is temporarily unavailable. <button className="text-link" onClick={refresh}>Try again</button></p>}
+          {catalogStatus}
           {load === "ready" && <p className="catalog-result" role="status">{shown.length ? shown.length + (shown.length === 1 ? " product" : " products") : "No products match your search or filters."}</p>}
-          <div className="products">
-            {shown.map((product) => {
-              const href = "/product/" + encodeURIComponent(product.id);
-              return <article className="product" key={product.id}>
-                <ProductGallery product={product} previewHref={href}/>
-                <div className="product-content">
-                  <p className="product-category">{[product.category, product.subcategory].filter(Boolean).join(" / ")}</p>
-                  <h3><Link href={href}>{product.name}</Link></h3>
-                  <ProductExcerpt description={product.description} name={product.name} href={href}/>
-                  {product.size && <p className="product-size"><strong>Size</strong> {product.size}</p>}
-                  {purchase(product)}
-                </div>
-              </article>;
-            })}
-          </div>
+          {productGrid(shown)}
         </div>
-      </section>
-
-      <section className="about-teaser wrap" id="about" aria-labelledby="about-teaser-title">
-        <div><h2 id="about-teaser-title">About Brasshouse</h2><p>Explore how we bring the warmth of brass into lighting, décor, barware and tableware.</p></div>
-        <Link className="button button-outline" href="/about">Read our story</Link>
-      </section>
-    </>}</main>
+      </section>}
+    </main>
     <footer><div className="wrap footer-content"><Brand home={isHome}/>
       <p>Sample catalog · Cash on delivery</p>
       {(instagram || facebook) && <nav aria-label="Social profiles">{instagram && <a href={instagram}>Instagram</a>}{facebook && <a href={facebook}>Facebook</a>}</nav>}

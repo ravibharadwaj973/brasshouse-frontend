@@ -61,7 +61,7 @@ export default function AboutPage() {
       <div className="wrap">
         <h2 id="about-close-title">Brass for everyday moments</h2>
         <p>The way brass catches the light connects these different styles. You’ll find pieces for a favorite reading spot, a table set for guests, or a gift for someone’s home.</p>
-        <Link className="button button-gold" href="/#shop">Browse the shop</Link>
+        <Link className="button button-gold" href="/products">Browse the shop</Link>
       </div>
     </section>
   </article>}/>;

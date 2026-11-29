@@ -57,6 +57,7 @@ nav a:hover { text-decoration:underline; text-underline-offset:5px; }
 .collection-card strong { display:block; font:500 1.55rem/1.2 var(--serif); }
 .collection-card small { color:#f3e2d2; font-size:.875rem; }
 .shop { background:#f1e9de; }
+.shop h1 { font-size:clamp(2rem,4vw,3.25rem); letter-spacing:-.045em; overflow-wrap:anywhere; }
 .filter { display:flex; align-items:center; gap:8px; font-size:.9rem; font-weight:600; }
 .catalog-filters,.more-collections { display:flex; flex-wrap:wrap; gap:12px; }
 .catalog-filters { align-items:center; margin-bottom:12px; }
@@ -160,7 +161,7 @@ dialog::backdrop { background:#20110bb0; }
 }
 @media (max-width:560px) {
   .header { min-height:0; display:flex; flex-wrap:wrap; justify-content:space-between; gap:0; padding-top:11px; }
-  .header nav { order:3; width:100%; justify-content:center; min-height:43px; align-items:center; gap:24px; }
+  .header nav { order:3; width:100%; justify-content:center; min-height:43px; align-items:center; gap:clamp(12px,4vw,24px); flex-wrap:wrap; }
   .header .brand { width:118px; }
   .hero h1 { font-size:clamp(2.55rem,9.2vw,4rem); }
   .hero-copy > p:not(.eyebrow) { margin:15px 0 18px; }
