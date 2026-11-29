@@ -9,6 +9,7 @@ import { catalogSorts, sortProducts, type CatalogSort } from "./catalog-sort";
 import ProductGallery from "./product-gallery";
 
 type Bag = Record<string, number>;
+type BagNotice = { product: string; quantity: number; inBag: boolean };
 const bagKey = "pitalhouse-bag";
 const featuredCategories = ["Serveware", "Drinkware", "Puja", "Home & gifting"];
 const descriptions = ["For the table", "For the daily pour", "For moments of prayer", "For a thoughtful gift"];
@@ -43,7 +44,7 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
   const [hydrated, setHydrated] = useState(false);
   const [panel, setPanel] = useState<"bag" | "checkout" | "receipt">("bag");
   const [receipt, setReceipt] = useState<OrderReceipt>();
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<BagNotice>();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const requestKey = useRef("");
@@ -79,6 +80,11 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
       try { localStorage.setItem(bagKey, JSON.stringify(bag)); } catch {}
     }
   }, [bag, hydrated]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(undefined), 4500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
   const lines = Object.entries(bag).map(([id, quantity]) => ({ id, quantity, product: products.find((item) => item.id === id) }));
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
@@ -103,7 +109,14 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
       return next;
     });
   }
+  function addToBag(product: Product, inBag = false) {
+    const quantity = (bag[product.id] ?? 0) + 1;
+    if (quantity > Math.min(99, product.stock)) return;
+    editBag(product.id, quantity);
+    setNotice({ product: product.name, quantity, inBag });
+  }
   function openBag() {
+    setNotice(undefined);
     setError("");
     setPanel("bag");
     dialog.current?.showModal();
@@ -149,6 +162,11 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
     }
   }
 
+  const confirmation = notice && <div className="bag-notice">
+    <Icon name="bag"/>
+    <div><strong>Added to your bag</strong><p>{notice.product} · Qty {notice.quantity}</p></div>
+  </div>;
+
   return <>
     <div className="announcement"><Icon name="box"/> Cash on delivery available</div>
     <header className="header wrap">
@@ -168,7 +186,7 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
           <p>Brass pieces for the way you gather, give, and make a home.</p>
           <a className="button button-gold" href="#shop" onClick={() => browseCategory("")}>Shop the collection</a>
         </div>
-        <div className="hero-image"><img src="/images/hero.webp" alt="Hammered brass vessels and a glowing diya in warm sunlight" fetchPriority="high"/></div>
+        <div className="hero-image"><img src="/images/brasshouse-cover.webp" alt="Sunlit living room styled with brass sconces, a planter, and barware" width={1584} height={672} fetchPriority="high"/></div>
       </section>
 
       <section className="wrap collections" id="collections" aria-labelledby="collections-title">
@@ -208,11 +226,7 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
                 <h3>{product.name}</h3>
                 <p className="description">{product.description}</p>
                 <div className="product-action"><strong>{money(product.price)}</strong>
-                  <button className="button button-outline" disabled={(bag[product.id] ?? 0) >= Math.min(99, product.stock)} onClick={() => {
-                    const quantity = (bag[product.id] ?? 0) + 1;
-                    editBag(product.id, quantity);
-                    setNotice(product.name + " added to your bag. Quantity " + quantity + ".");
-                  }}>{!product.stock ? "Sold out" : (bag[product.id] ?? 0) >= Math.min(99, product.stock) ? "Limit reached" : "Add to bag"}</button>
+                  <button className="button button-outline" disabled={(bag[product.id] ?? 0) >= Math.min(99, product.stock)} onClick={() => addToBag(product)}>{!product.stock ? "Sold out" : (bag[product.id] ?? 0) >= Math.min(99, product.stock) ? "Limit reached" : "Add to bag"}</button>
                 </div>
               </div>
             </article>)}
@@ -230,15 +244,16 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
       {(instagram || facebook) && <nav aria-label="Social profiles">{instagram && <a href={instagram}>Instagram</a>}{facebook && <a href={facebook}>Facebook</a>}</nav>}
     </div></footer>
 
-    <div className="sr-only" aria-live="polite">{notice}</div>
-    <dialog ref={dialog} aria-labelledby="dialog-title" onClose={() => { setLocation(undefined); setPanel("bag"); }} onCancel={(event) => { if (pending) event.preventDefault(); }}>
+    <div className="bag-toast" role="status" aria-atomic="true">{notice && !notice.inBag && confirmation}</div>
+    <dialog ref={dialog} aria-labelledby="dialog-title" onClose={() => { setNotice(undefined); setLocation(undefined); setPanel("bag"); }} onCancel={(event) => { if (pending) event.preventDefault(); }}>
       <div className="dialog-header"><h2 id="dialog-title">{panel === "receipt" ? "Order placed" : panel === "checkout" ? "Checkout" : "Your bag"}</h2><button className="icon-button" disabled={pending} aria-label="Close" onClick={() => dialog.current?.close()}><Icon name="close"/></button></div>
       {panel === "bag" && <>
+        <div className="bag-toast" role="status" aria-atomic="true">{notice?.inBag && confirmation}</div>
         {!lines.length ? <p>Your bag is empty.</p> : <ul className="bag-lines">{lines.map(({ id, quantity, product }) => <li key={id}>
           <div><strong>{product?.name || "Unavailable item"}</strong><br/>{product && money(product.price * quantity)}</div>
-          <div className="quantity"><button aria-label={"Decrease " + (product?.name || "item")} onClick={() => editBag(id, quantity - 1)}>−</button><span>{quantity}</span><button aria-label={"Increase " + (product?.name || "item")} disabled={quantity >= Math.min(product?.stock ?? 0, 99)} onClick={() => editBag(id, quantity + 1)}>+</button></div>
+          <div className="quantity"><button aria-label={"Decrease " + (product?.name || "item")} onClick={() => { editBag(id, quantity - 1); setNotice(undefined); }}>−</button><span>{quantity}</span><button aria-label={"Increase " + (product?.name || "item")} disabled={!product || quantity >= Math.min(product.stock, 99)} onClick={() => product && addToBag(product, true)}>+</button></div>
         </li>)}</ul>}
-        {lines.length > 0 && <><p className="total"><span>Total</span><strong>{money(total)}</strong></p>{!canCheckout && <p>Adjust unavailable quantities to continue.</p>}<button className="button button-solid full" disabled={!canCheckout} onClick={() => { setError(""); setPanel("checkout"); }}>Continue to checkout</button></>}
+        {lines.length > 0 && <><p className="total"><span>Total</span><strong>{money(total)}</strong></p>{!canCheckout && <p>Adjust unavailable quantities to continue.</p>}<button className="button button-solid full" disabled={!canCheckout} onClick={() => { setNotice(undefined); setError(""); setPanel("checkout"); }}>Continue to checkout</button></>}
       </>}
       {panel === "checkout" && <form ref={checkoutForm} onSubmit={checkout} className="checkout">
         <button className="text-link back" type="button" disabled={pending} onClick={() => { setLocation(undefined); setPanel("bag"); }}>Back to bag</button>

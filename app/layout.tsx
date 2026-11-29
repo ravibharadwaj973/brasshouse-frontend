@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     description,
     type: "website",
     siteName: "Brasshouse",
-    images: site ? [{ url: "/images/hero.webp", alt: "Brasshouse brass vessels and an oil lamp" }] : [],
+    images: site ? [{ url: "/images/brasshouse-cover.webp", alt: "Sunlit living room styled with brass sconces, a planter, and barware", width: 1584, height: 672 }] : [],
   },
 };
 
