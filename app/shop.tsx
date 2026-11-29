@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api, json, money, type CatalogCategory, type Customer, type DeliveryLocation, type OrderReceipt, type Product } from "./api";
 import DeliveryLocationPicker from "./delivery-location";
 import { prepareAddressAutofill } from "./address-autofill";
 import { catalogSorts, sortProducts, type CatalogSort } from "./catalog-sort";
+import { homepageProducts } from "./homepage-products";
 import ProductGallery from "./product-gallery";
 import ProductExcerpt from "./product-excerpt";
 
@@ -48,21 +49,31 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
   const [notice, setNotice] = useState<BagNotice>();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const latestCatalogRequest = useRef(0);
   const requestKey = useRef("");
   const submitted = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const checkoutForm = useRef<HTMLFormElement>(null);
 
-  async function refresh() {
-    setLoad("loading");
-    void api<CatalogCategory[]>("categories").then(setCatalog).catch(() => {});
+  const loadProducts = useCallback(async (inBackground = false) => {
+    const request = ++latestCatalogRequest.current;
+    if (!inBackground) setLoad("loading");
     try {
-      setProducts(await api<Product[]>("products"));
-      setLoad("ready");
+      const catalog = await api<Product[]>("products");
+      if (request === latestCatalogRequest.current) {
+        setProducts(catalog);
+        setLoad("ready");
+      }
     } catch {
-      setLoad("error");
+      if (request === latestCatalogRequest.current) {
+        setLoad((previous) => inBackground && previous === "ready" ? "ready" : "error");
+      }
     }
-  }
+  }, []);
+  const refresh = useCallback(() => {
+    void api<CatalogCategory[]>("categories").then(setCatalog).catch(() => {});
+    return loadProducts();
+  }, [loadProducts]);
   useEffect(() => {
     void refresh();
     try {
@@ -75,12 +86,18 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
       // Shopping stays available when browser storage is blocked.
     }
     setHydrated(true);
-  }, []);
+  }, [refresh]);
   useEffect(() => {
     if (hydrated) {
       try { localStorage.setItem(bagKey, JSON.stringify(bag)); } catch {}
     }
   }, [bag, hydrated]);
+  useEffect(() => {
+    if (about || productId !== undefined || catalogCategory !== undefined) return;
+    const updateProducts = () => { void loadProducts(true); };
+    window.addEventListener("focus", updateProducts);
+    return () => window.removeEventListener("focus", updateProducts);
+  }, [about, productId, catalogCategory, loadProducts]);
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(undefined), 4500);
@@ -89,7 +106,8 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
 
   const isCatalog = catalogCategory !== undefined;
   const isHome = !about && productId === undefined && !isCatalog;
-  const bestsellers = products.filter((product) => product.bestseller === true).slice(0, 4);
+  const bestsellers = products.filter((product) => product.bestseller === true);
+  const featuredProducts = isHome ? homepageProducts(products) : [];
   const selectedProduct = products.find(({ id }) => id === productId);
   const lines = Object.entries(bag).map(([id, quantity]) => ({ id, quantity, product: products.find((item) => item.id === id) }));
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
@@ -253,6 +271,16 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
           {load === "ready" && !bestsellers.length && <p className="catalog-result">No bestsellers featured yet.</p>}
           {productGrid(bestsellers)}
         </div>
+      </section>
+
+      <section className="wrap home-products" aria-labelledby="home-products-title">
+        <div className="section-head">
+          <h2 id="home-products-title">Products</h2>
+          <Link className="text-link" href="/products">Explore all products <span aria-hidden="true">→</span></Link>
+        </div>
+        {catalogStatus}
+        {load === "ready" && !featuredProducts.length && <p className="catalog-result">No products are currently available.</p>}
+        {productGrid(featuredProducts)}
       </section>
 
       <section className="wrap collections" id="collections" aria-labelledby="collections-title">
