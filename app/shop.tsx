@@ -7,6 +7,7 @@ import DeliveryLocationPicker from "./delivery-location";
 import { prepareAddressAutofill } from "./address-autofill";
 import { catalogSorts, sortProducts, type CatalogSort } from "./catalog-sort";
 import ProductGallery from "./product-gallery";
+import ProductExcerpt from "./product-excerpt";
 
 type Bag = Record<string, number>;
 type BagNotice = { product: string; quantity: number; inBag: boolean };
@@ -31,7 +32,7 @@ function Icon({ name }: { name: "bag" | "spark" | "box" | "close" }) {
   return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.45" aria-hidden="true">{art[name]}</svg>;
 }
 
-export default function Shop({ about, instagram, facebook }: { about?: ReactNode; instagram?: string; facebook?: string }) {
+export default function Shop({ about, productId, instagram, facebook }: { about?: ReactNode; productId?: string; instagram?: string; facebook?: string }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [load, setLoad] = useState<"loading" | "ready" | "error">("loading");
   const [catalog, setCatalog] = useState<CatalogCategory[]>([]);
@@ -86,6 +87,8 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
     return () => window.clearTimeout(timer);
   }, [notice]);
 
+  const isHome = !about && productId === undefined;
+  const selectedProduct = products.find(({ id }) => id === productId);
   const lines = Object.entries(bag).map(([id, quantity]) => ({ id, quantity, product: products.find((item) => item.id === id) }));
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
   const total = lines.reduce((sum, line) => sum + (line.product?.price || 0) * line.quantity, 0);
@@ -162,6 +165,20 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
     }
   }
 
+  function purchase(product: Product, detail = false) {
+    const limitReached = (bag[product.id] ?? 0) >= Math.min(99, product.stock);
+    return <div className="product-action">
+      {product.originalPrice != null && product.originalPrice > product.price ?
+        <div className="product-prices">
+          <span className="product-original-price">Was <s>{money(product.originalPrice)}</s></span>
+          <strong>Now {money(product.price)}</strong>
+        </div> : <strong>{money(product.price)}</strong>}
+      <button className={detail ? "button button-solid" : "button button-outline"} disabled={limitReached} onClick={() => addToBag(product)}>
+        {!product.stock ? "Sold out" : limitReached ? "Limit reached" : "Add to bag"}
+      </button>
+    </div>;
+  }
+
   const confirmation = notice && <div className="bag-notice">
     <Icon name="bag"/>
     <div><strong>Added to your bag</strong><p>{notice.product} · Qty {notice.quantity}</p></div>
@@ -170,15 +187,32 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
   return <>
     <div className="announcement"><Icon name="box"/> Cash on delivery available</div>
     <header className="header wrap">
-      <Brand home={!about}/>
+      <Brand home={isHome}/>
       <nav aria-label="Main navigation">
-        <Link href={about ? "/#shop" : "#shop"} onClick={() => browseCategory("")}>Shop</Link>
-        <Link href={about ? "/#collections" : "#collections"}>Collections</Link>
+        <Link href={isHome ? "#shop" : "/#shop"} onClick={() => browseCategory("")}>Shop</Link>
+        <Link href={isHome ? "#collections" : "/#collections"}>Collections</Link>
         <Link href="/about" aria-current={about ? "page" : undefined}>About</Link>
       </nav>
       <button className="bag-button" onClick={openBag}><Icon name="bag"/> Bag <span>{count}</span></button>
     </header>
-    <main>{about ?? <>
+    <main>{productId !== undefined && <section className="wrap product-detail">
+      <Link className="text-link" href="/#shop">Back to shop</Link>
+      {load === "loading" && <p role="status">Loading product…</p>}
+      {load === "error" && <p role="alert">The product is temporarily unavailable. <button className="text-link" onClick={refresh}>Try again</button></p>}
+      {load === "ready" && !selectedProduct && <h1>Product unavailable</h1>}
+      {selectedProduct && <article className="product-detail-layout">
+        <ProductGallery key={selectedProduct.id} product={selectedProduct}/>
+        <div className="product-detail-copy">
+          <p className="product-category">{[selectedProduct.category, selectedProduct.subcategory].filter(Boolean).join(" / ")}</p>
+          <h1>{selectedProduct.name}</h1>
+          <p className="description">{selectedProduct.description}</p>
+          {selectedProduct.size && <p className="product-size"><strong>Size</strong> {selectedProduct.size}</p>}
+          {purchase(selectedProduct, true)}
+        </div>
+      </article>}
+    </section>}
+    {about}
+    {isHome && <>
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-copy">
           <p className="eyebrow"><Icon name="spark"/> THE BRASS COLLECTION</p>
@@ -219,23 +253,19 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
           {load === "error" && <p role="alert">The collection is temporarily unavailable. <button className="text-link" onClick={refresh}>Try again</button></p>}
           {load === "ready" && <p className="catalog-result" role="status">{shown.length ? shown.length + (shown.length === 1 ? " product" : " products") : "No products match your search or filters."}</p>}
           <div className="products">
-            {shown.map((product) => <article className="product" key={product.id}>
-              <ProductGallery product={product}/>
-              <div className="product-content">
-                <p className="product-category">{[product.category, product.subcategory].filter(Boolean).join(" / ")}</p>
-                <h3>{product.name}</h3>
-                <p className="description">{product.description}</p>
-                {product.size && <p className="product-size"><strong>Size</strong> {product.size}</p>}
-                <div className="product-action">
-                  {product.originalPrice != null && product.originalPrice > product.price ?
-                    <div className="product-prices">
-                      <span className="product-original-price">Was <s>{money(product.originalPrice)}</s></span>
-                      <strong>Now {money(product.price)}</strong>
-                    </div> : <strong>{money(product.price)}</strong>}
-                  <button className="button button-outline" disabled={(bag[product.id] ?? 0) >= Math.min(99, product.stock)} onClick={() => addToBag(product)}>{!product.stock ? "Sold out" : (bag[product.id] ?? 0) >= Math.min(99, product.stock) ? "Limit reached" : "Add to bag"}</button>
+            {shown.map((product) => {
+              const href = "/product/" + encodeURIComponent(product.id);
+              return <article className="product" key={product.id}>
+                <ProductGallery product={product} previewHref={href}/>
+                <div className="product-content">
+                  <p className="product-category">{[product.category, product.subcategory].filter(Boolean).join(" / ")}</p>
+                  <h3><Link href={href}>{product.name}</Link></h3>
+                  <ProductExcerpt description={product.description} name={product.name} href={href}/>
+                  {product.size && <p className="product-size"><strong>Size</strong> {product.size}</p>}
+                  {purchase(product)}
                 </div>
-              </div>
-            </article>)}
+              </article>;
+            })}
           </div>
         </div>
       </section>
@@ -245,7 +275,7 @@ export default function Shop({ about, instagram, facebook }: { about?: ReactNode
         <Link className="button button-outline" href="/about">Read our story</Link>
       </section>
     </>}</main>
-    <footer><div className="wrap footer-content"><Brand home={!about}/>
+    <footer><div className="wrap footer-content"><Brand home={isHome}/>
       <p>Sample catalog · Cash on delivery</p>
       {(instagram || facebook) && <nav aria-label="Social profiles">{instagram && <a href={instagram}>Instagram</a>}{facebook && <a href={facebook}>Facebook</a>}</nav>}
     </div></footer>

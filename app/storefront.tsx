@@ -10,9 +10,10 @@ function socialUrl(value: string | undefined) {
   }
 }
 
-export default function Storefront({ about }: { about?: ReactNode }) {
+export default function Storefront({ about, productId }: { about?: ReactNode; productId?: string }) {
   return <Shop
     about={about}
+    productId={productId}
     instagram={socialUrl(process.env.NEXT_PUBLIC_INSTAGRAM_URL)}
     facebook={socialUrl(process.env.NEXT_PUBLIC_FACEBOOK_URL)}
   />;

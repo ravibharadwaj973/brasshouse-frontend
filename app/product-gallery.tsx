@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { productImage, type Product } from "./api";
 
-export default function ProductGallery({ product }: { product: Product }) {
+export default function ProductGallery({ product, previewHref }: { product: Product; previewHref?: string }) {
   const [selected, setSelected] = useState<number>();
   const gallery = (product.media ?? [])
     .map(({ kind, url }) => ({ kind, url: productImage(url) }))
@@ -11,6 +12,12 @@ export default function ProductGallery({ product }: { product: Product }) {
   const cover = productImage(product.image);
   if (cover && !gallery.some(({ kind, url }) => kind === "image" && url === cover)) {
     gallery.unshift({ kind: "image", url: cover });
+  }
+  if (previewHref) {
+    const preview = cover || gallery.find(({ kind }) => kind === "image")?.url;
+    return <Link className="product-image product-cover" href={previewHref} aria-label={"View " + product.name}>
+      {preview && <img src={preview} alt="" loading="lazy"/>}
+    </Link>;
   }
   const shown = selected !== undefined && gallery[selected] ? selected : gallery.findIndex(({ kind }) => kind === "image");
   const current = gallery[shown];
