@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import AdPreferences from "./ad-preferences";
+import { WhatsAppLink } from "./shopping-info";
 import "./store.css";
 
 const site = process.env.NEXT_PUBLIC_SITE_URL;
@@ -18,5 +20,5 @@ export const metadata: Metadata = {
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="en-IN"><body>{children}</body></html>;
+  return <html lang="en-IN"><body>{children}<WhatsAppLink floating/><AdPreferences/></body></html>;
 }

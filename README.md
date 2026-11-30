@@ -11,3 +11,7 @@ For production, set `BACKEND_URL` in the build environment, run `npm run build`,
 For Vercel, set `BACKEND_URL` in the project’s Production environment to the backend’s public HTTPS origin, then redeploy. Set `FRONTEND_URL` on the backend to this storefront’s production origin.
 
 The checkout sends a location lookup through `/api/delivery-address`. Set `GEOAPIFY_API_KEY` on the backend to enable address autofill. Customers can edit the suggested fields or continue with a manual address.
+
+Set `NEXT_PUBLIC_META_PIXEL_ID` to the numeric Meta Events Manager ID in the Vercel Production environment. After a visitor allows ad measurement, the storefront sends `PageView` on page navigation, `AddToCart` when an item is added, and `Purchase` when the backend accepts a cash-on-delivery order. Purchase value is the confirmed order total in INR. Ad preferences can be changed in the footer.
+
+Set `NEXT_PUBLIC_SHIPPING_ESTIMATE` and `NEXT_PUBLIC_RETURN_POLICY` to your published customer terms. Until those values are set, the product and checkout pages direct shoppers to WhatsApp for delivery estimates and return eligibility. `NEXT_PUBLIC_WHATSAPP_NUMBER` can override the existing business phone number using an international number with country code. Redeploy the storefront after changing these public build settings.

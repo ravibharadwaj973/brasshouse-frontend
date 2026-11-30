@@ -9,6 +9,8 @@ import { catalogSorts, sortProducts, type CatalogSort } from "./catalog-sort";
 import { homepageProducts } from "./homepage-products";
 import ProductGallery from "./product-gallery";
 import ProductExcerpt from "./product-excerpt";
+import { trackAddToCart, trackPurchase } from "./meta-pixel";
+import { ShoppingInfo } from "./shopping-info";
 
 type Bag = Record<string, number>;
 type BagNotice = { product: string; quantity: number; inBag: boolean };
@@ -153,6 +155,7 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
     const quantity = (bag[id] ?? 0) + 1;
     if (quantity > Math.min(99, (option ?? product).stock)) return;
     editBag(id, quantity);
+    trackAddToCart(product.id, (option ?? product).price);
     setNotice({ product: option ? product.name + " · " + variantLabel(option) : product.name, quantity, inBag });
   }
   function openBag() {
@@ -183,6 +186,7 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
         customer, requestKey: requestKey.current, expectedTotal: total,
         items: lines.map(({ productId, variantId: optionId, quantity }) => ({ productId, variantId: optionId, quantity })),
       }));
+      trackPurchase(response.id, response.total, lines.map(({ productId, quantity }) => ({ id: productId, quantity })));
       setReceipt(response);
       setBag({});
       setLocation(undefined);
@@ -285,9 +289,10 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
         <div className="product-detail-copy">
           <p className="product-category">{[selectedProduct.category, selectedProduct.subcategory].filter(Boolean).join(" / ")}</p>
           <h1>{selectedProduct.name}</h1>
+          {purchase(selectedProduct, true)}
+          <ShoppingInfo/>
           <p className="description">{selectedProduct.description}</p>
           {selectedProduct.size && !selectedProduct.variants?.length && <p className="product-size"><strong>Size</strong> {selectedProduct.size}</p>}
-          {purchase(selectedProduct, true)}
         </div>
       </article>}
     </section>}
@@ -396,12 +401,12 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
       </>}
       {panel === "checkout" && <form ref={checkoutForm} onSubmit={checkout} className="checkout">
         <button className="text-link back" type="button" disabled={pending} onClick={() => { setLocation(undefined); setPanel("bag"); }}>Back to bag</button>
+        <ShoppingInfo/>
         <label>Full name<input name="name" autoComplete="name" required minLength={2} maxLength={90}/></label>
         <label>Mobile number<input name="phone" type="tel" autoComplete="tel" required maxLength={18}/></label>
         <label>Street address<textarea name="address" autoComplete="street-address" required minLength={5} maxLength={250}/></label>
         <div className="checkout-row"><label>City<input name="city" autoComplete="address-level2" required maxLength={80}/></label><label>State<input name="state" autoComplete="address-level1" required maxLength={80}/></label><label>PIN code<input name="pin" autoComplete="postal-code" inputMode="numeric" pattern="[1-9][0-9]{5}" required maxLength={6}/></label></div>
         <DeliveryLocationPicker value={location} onChange={setLocation} prepareAutofill={() => prepareAddressAutofill(checkoutForm.current)} disabled={pending}/>
-        <div className="payment"><Icon name="box"/><div><strong>Cash on delivery</strong><br/>Pay when your order arrives.</div></div>
         <p className="total"><span>Due on delivery</span><strong>{money(total)}</strong></p>
         {error && <p role="alert" className="error">{error}</p>}
         <button className="button button-solid full" disabled={pending || !canCheckout}>{pending ? "Placing your order…" : "Place order"}</button>

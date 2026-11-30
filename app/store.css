@@ -124,7 +124,7 @@ select,input,textarea { color:var(--ink); border:1px solid #bba48e; border-radiu
 .product-detail .product-image { aspect-ratio:4 / 5; max-height:660px; background:var(--cream); overflow:hidden; }
 .product-detail .product-image img { object-fit:contain; }
 .product-detail-copy { overflow-wrap:anywhere; }
-.product-detail-copy h1 { font-size:clamp(2rem,4.2vw,3.75rem); }
+.product-detail-copy h1 { font-size:clamp(2rem,4.2vw,3.75rem); margin-bottom:14px; }
 .product-detail-copy .description { white-space:pre-line; margin:18px 0; }
 .product-detail-copy .product-action { justify-content:flex-start; gap:14px 24px; }
 .product-option { display:grid; gap:5px; max-width:25rem; margin-bottom:16px; font-weight:700; }
@@ -138,6 +138,12 @@ footer { background:var(--wine); color:#f8e9d3; }
 .contact-links div { min-width:0; }
 .contact-links span { display:block; color:#edceb8; font-size:.85rem; }
 .contact-links a { display:block; padding:4px 0; text-decoration:underline; text-underline-offset:4px; overflow-wrap:anywhere; }
+.whatsapp-chat { position:fixed; z-index:8; inset-inline-end:16px; bottom:max(16px,env(safe-area-inset-bottom)); display:inline-flex; gap:7px; align-items:center; min-height:44px; padding:0 13px; border-radius:24px; background:#154b34; color:white; font-weight:700; font-size:.88rem; box-shadow:0 4px 15px #30201640; }
+.whatsapp-chat:hover { background:#206747; }
+.site-preferences { padding-bottom:12px; background:var(--wine); color:#f8e9d3; }
+.ad-preferences-link { padding:5px 0; border:0; background:none; color:inherit; font-size:.875rem; text-decoration:underline; text-underline-offset:4px; }
+.ad-choice { position:fixed; z-index:9; inset-inline-start:16px; bottom:calc(max(16px,env(safe-area-inset-bottom)) + 56px); width:min(360px,calc(100% - 32px)); padding:14px; border:1px solid var(--line); border-radius:6px; background:var(--paper); color:var(--ink); box-shadow:0 6px 22px #30201638; font-size:.9rem; }
+.ad-choice > div { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
 .footer-content { display:flex; align-items:center; justify-content:space-between; min-height:110px; flex-wrap:wrap; padding-block:19px; gap:16px; }
 .footer-content p { color:#edceb8; font-size:.9rem; }
 .footer-content .brand { width:152px; padding:7px 10px; background:var(--paper); border-radius:3px; }
@@ -163,9 +169,16 @@ dialog::backdrop { background:#20110bb0; }
 .location-attribution { display:block; margin-top:6px; color:var(--muted); }
 .location-attribution a { text-decoration:underline; }
 .back { justify-self:start; }
-.payment { display:flex; align-items:center; gap:10px; padding:12px; background:var(--cream); }
+.shopping-info { padding:10px 12px; border:1px solid var(--line); background:var(--cream); font-size:.9rem; }
+.product-detail-copy .shopping-info { margin-top:14px; }
+.shopping-info dl { display:grid; gap:5px; margin:0; }
+.shopping-info dl div { display:grid; grid-template-columns:5rem minmax(0,1fr); gap:6px; }
+.shopping-info dt { font-weight:700; }
+.shopping-info dd { margin:0; white-space:pre-line; overflow-wrap:anywhere; }
+.shopping-info a { display:inline-block; margin-top:6px; }
 .error { color:#8f2920; }
-.bag-toast { position:fixed; z-index:10; inset-inline-end:16px; bottom:max(16px, env(safe-area-inset-bottom)); width:min(340px, calc(100% - 32px)); pointer-events:none; }
+.bag-toast { position:fixed; z-index:10; inset-inline-end:16px; bottom:calc(max(16px,env(safe-area-inset-bottom)) + 52px); width:min(340px, calc(100% - 32px)); pointer-events:none; }
+dialog .bag-toast { bottom:max(16px,env(safe-area-inset-bottom)); }
 .bag-notice { display:flex; align-items:flex-start; gap:10px; padding:12px 16px; border:1px solid var(--gold); border-radius:4px; background:var(--wine); color:var(--paper); box-shadow:0 6px 18px #30201626; overflow-wrap:anywhere; }
 .bag-notice svg { flex:none; margin-top:2px; color:var(--gold); }
 .bag-notice p { font-size:.875rem; color:#f9e9d0; }
@@ -184,6 +197,7 @@ dialog::backdrop { background:#20110bb0; }
   .products.product-strip { grid-auto-columns:calc((100% - 12px) / 2); }
   .product-cover { height:clamp(112px,31vw,168px); }
   .product-detail-layout { grid-template-columns:minmax(0,1fr); }
+  .product-detail .product-image { max-height:clamp(168px,55vw,260px); }
   .header { gap:12px; }
   .header nav { gap:15px; }
 }
