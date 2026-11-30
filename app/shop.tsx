@@ -112,6 +112,7 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
   const bestsellers = products.filter((product) => product.bestseller === true);
   const featuredProducts = isHome ? homepageProducts(products) : [];
   const selectedProduct = products.find(({ id }) => id === productId);
+  const selectedVariant = selectedProduct?.variants?.find(({ id }) => id === variantId);
   const lines = Object.entries(bag).map(([id, quantity]) => {
     const [productId, optionId] = id.split(":");
     const product = products.find((item) => item.id === productId);
@@ -129,7 +130,7 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
   const shown = sortProducts(products.filter((product) =>
     (!category || product.category === category) &&
     (!subcategory || product.subcategory === subcategory) &&
-    (!search || [product.name, product.description, product.category, product.subcategory,
+    (!search || [product.name, product.shortDescription, product.description, product.category, product.subcategory,
       ...(product.variants ?? []).map(variantLabel)].some((text) => text?.toLowerCase().includes(search))),
   ), sort);
 
@@ -199,7 +200,7 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
       <strong>From {money(product.price)}</strong>
       <Link className="button button-outline" href={"/product/" + encodeURIComponent(product.id)}>Choose options</Link>
     </div>;
-    const option = detail ? variants.find(({ id }) => id === variantId) : undefined;
+    const option = detail ? selectedVariant : undefined;
     const selection = option ?? product;
     const needsOption = variants.length > 0 && !option;
     const limitReached = (bag[lineKey(product.id, option)] ?? 0) >= Math.min(99, selection.stock);
@@ -235,7 +236,7 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
           <div className="product-content">
             <p className="product-category">{[product.category, product.subcategory].filter(Boolean).join(" / ")}</p>
             <h3><Link href={href}>{product.name}</Link></h3>
-            <ProductExcerpt description={product.description} name={product.name} href={href}/>
+            <ProductExcerpt description={product.description} shortDescription={product.shortDescription} name={product.name} href={href}/>
             {product.size && !product.variants?.length && <p className="product-size"><strong>Size</strong> {product.size}</p>}
             {purchase(product)}
           </div>
@@ -270,7 +271,8 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
       {load === "error" && <p role="alert">The product is temporarily unavailable. <button className="text-link" onClick={refresh}>Try again</button></p>}
       {load === "ready" && !selectedProduct && <h1>Product unavailable</h1>}
       {selectedProduct && <article className="product-detail-layout">
-        <ProductGallery key={selectedProduct.id} product={selectedProduct}/>
+        <ProductGallery key={selectedProduct.id + ":" + (selectedVariant?.id ?? "")} product={selectedProduct}
+          variantPhoto={selectedVariant?.image ? { url: selectedVariant.image, label: variantLabel(selectedVariant) } : undefined}/>
         <div className="product-detail-copy">
           <p className="product-category">{[selectedProduct.category, selectedProduct.subcategory].filter(Boolean).join(" / ")}</p>
           <h1>{selectedProduct.name}</h1>

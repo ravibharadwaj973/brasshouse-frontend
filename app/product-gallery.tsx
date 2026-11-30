@@ -4,28 +4,35 @@ import Link from "next/link";
 import { useState } from "react";
 import { productImage, type Product } from "./api";
 
-export default function ProductGallery({ product, previewHref }: { product: Product; previewHref?: string }) {
+export default function ProductGallery({ product, previewHref, variantPhoto }: {
+  product: Product;
+  previewHref?: string;
+  variantPhoto?: { url: string; label: string };
+}) {
   const [selected, setSelected] = useState<number>();
-  const gallery = (product.media ?? [])
+  const preferred = productImage(variantPhoto?.url ?? "");
+  const media = (product.media ?? [])
     .map(({ kind, url }) => ({ kind, url: productImage(url) }))
     .filter(({ kind, url }) => url && (kind === "image" || url.startsWith("https://")));
   const cover = productImage(product.image);
-  if (cover && !gallery.some(({ kind, url }) => kind === "image" && url === cover)) {
-    gallery.unshift({ kind: "image", url: cover });
+  if (cover && !media.some(({ kind, url }) => kind === "image" && url === cover)) {
+    media.unshift({ kind: "image", url: cover });
   }
   if (previewHref) {
-    const preview = cover || gallery.find(({ kind }) => kind === "image")?.url;
+    const preview = cover || media.find(({ kind }) => kind === "image")?.url;
     return <Link className="product-image product-cover" href={previewHref} aria-label={"View " + product.name}>
       {preview && <img src={preview} alt="" loading="lazy"/>}
     </Link>;
   }
+  const gallery = preferred ? [{ kind: "image" as const, url: preferred },
+    ...media.filter(({ kind, url }) => kind !== "image" || url !== preferred)] : media;
   const shown = selected !== undefined && gallery[selected] ? selected : gallery.findIndex(({ kind }) => kind === "image");
   const current = gallery[shown];
   return <div className="product-gallery">
     <div className="product-image">
       {current?.kind === "video"
         ? <video key={current.url} src={current.url} controls playsInline preload="none" aria-label={product.name + " video"}/>
-        : current && <img src={current.url} alt={product.name} loading="lazy"/>}
+        : current && <img src={current.url} alt={variantPhoto && current.url === preferred ? product.name + " · " + variantPhoto.label : product.name} loading="lazy"/>}
     </div>
     {gallery.length > 1 && <div className="gallery-controls" role="group" aria-label={"Media for " + product.name}>
       {gallery.map(({ kind, url }, index) => <button type="button" key={index} className="gallery-item"
