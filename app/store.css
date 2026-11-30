@@ -71,7 +71,7 @@ select,input,textarea { color:var(--ink); border:1px solid #bba48e; border-radiu
 .gallery-controls { display:flex; gap:5px; flex-wrap:wrap; padding:7px; border-bottom:1px solid var(--line); }
 .gallery-item { width:47px; height:40px; padding:2px; background:var(--paper); color:var(--wine); border:1px solid var(--line); border-radius:2px; font-size:.75rem; }
 .gallery-item[aria-pressed="true"] { border-color:var(--wine); box-shadow:0 0 0 1px var(--wine); }
-.product-content { padding:16px; flex:1; display:flex; flex-direction:column; }
+.product-content { padding:12px; flex:1; display:flex; flex-direction:column; }
 .product-category { text-transform:uppercase; font-size:.8rem; color:#785039; letter-spacing:.08em; font-weight:700; margin-bottom:5px; }
 .product h3 { font-size:1.45rem; }
 .description { color:var(--muted); font-size:.93rem; margin:8px 0 16px; }
@@ -81,13 +81,11 @@ select,input,textarea { color:var(--ink); border:1px solid #bba48e; border-radiu
 .product-action .button { padding-inline:11px; }
 .product-prices { display:flex; flex-direction:column; gap:2px; }
 .product-original-price { color:var(--muted); font-size:.85rem; }
-.products { grid-auto-rows:1fr; }
 .product { min-width:0; }
-.product-cover { display:block; overflow:hidden; }
+.product-cover { display:block; flex:none; height:clamp(150px,17vw,210px); aspect-ratio:auto; overflow:hidden; }
 .product-cover:focus-visible { outline-offset:-4px; }
 .product-cover img { object-fit:contain; background:var(--cream); }
 .product :is(.product-category,.product-size) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.product h3 { min-height:2lh; }
 .product h3 a,.product-excerpt p {
   display:-webkit-box;
   -webkit-box-orient:vertical;
@@ -96,11 +94,12 @@ select,input,textarea { color:var(--ink); border:1px solid #bba48e; border-radiu
   overflow-wrap:anywhere;
 }
 .product h3 a:hover { text-decoration:underline; text-underline-offset:3px; }
-.product-excerpt { min-height:3lh; margin:8px 0 10px; color:var(--muted); font-size:.93rem; }
+.product-excerpt { margin:5px 0 7px; color:var(--muted); font-size:.9rem; line-height:1.35; }
 .product-excerpt .text-link { display:inline-block; }
-.product .product-size { margin-bottom:10px; }
-.product .product-action { display:grid; grid-template-rows:minmax(2.45rem,auto) auto; align-items:end; gap:7px; }
-.product .product-action .button { width:100%; min-height:40px; text-align:center; }
+.product .product-size { margin-bottom:6px; font-size:.85rem; line-height:1.35; }
+.product .product-action { padding-top:4px; gap:6px 8px; }
+.product .product-action .button { min-height:44px; padding-block:6px; text-align:center; }
+.product .product-prices { gap:0; line-height:1.3; }
 .product-detail { padding-block:clamp(24px,5vw,56px) clamp(36px,7vw,84px); }
 .product-detail > :not(:first-child) { margin-top:22px; }
 .product-detail-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:clamp(20px,5vw,68px); align-items:start; }
@@ -158,6 +157,7 @@ dialog::backdrop { background:#20110bb0; }
   .hero-image::after { content:none; }
   .hero-copy { width:auto; padding:29px 20px 36px; }
   .collection-grid,.products { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .product-cover { height:clamp(112px,31vw,168px); }
   .product-detail-layout { grid-template-columns:minmax(0,1fr); }
   .header { gap:12px; }
   .header nav { gap:15px; }
@@ -171,9 +171,12 @@ dialog::backdrop { background:#20110bb0; }
   .collections,.shop,.home-products { padding-block:35px 43px; }
   .section-head { align-items:start; flex-wrap:wrap; }
   .collection-card { min-height:154px; }
-  .collection-card span,.product-content { padding:11px; }
+  .collection-card span { padding:11px; }
   .collection-card strong { font-size:1.25rem; }
-  .product h3 { font-size:1.24rem; }
+  .product-content { padding:9px; }
+  .product h3 { font-size:1.15rem; }
+  .product .product-action { display:grid; gap:5px; }
+  .product .product-action .button { width:100%; }
   dialog { padding:17px; }
 }
 @media (prefers-reduced-motion:reduce) {
