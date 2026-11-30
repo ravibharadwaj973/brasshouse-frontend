@@ -113,7 +113,7 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
   const isCatalog = catalogCategory !== undefined;
   const isHome = !about && productId === undefined && !isCatalog;
   const bestsellers = products.filter((product) => product.bestseller === true);
-  const featuredProducts = isHome ? homepageProducts(products) : [];
+  const featuredProducts = isHome ? homepageProducts(products, 12) : [];
   const selectedProduct = products.find(({ id }) => id === productId);
   const selectedVariant = selectedProduct?.variants?.find(({ id }) => id === variantId);
   const lines = Object.entries(bag).map(([id, quantity]) => {
@@ -229,8 +229,11 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
     </>;
   }
 
-  function productGrid(items: Product[]) {
-    return <div className="products">
+  function productGrid(items: Product[], scrollLabelId?: string) {
+    return <div className={scrollLabelId ? "products product-strip" : "products"}
+      role={scrollLabelId && items.length > 2 ? "region" : undefined}
+      aria-labelledby={scrollLabelId && items.length > 2 ? scrollLabelId : undefined}
+      tabIndex={scrollLabelId && items.length > 2 ? 0 : undefined}>
       {items.map((product) => {
         const href = "/product/" + encodeURIComponent(product.id);
         return <article className="product" key={product.id}>
@@ -305,7 +308,7 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
           </div>
           {catalogStatus}
           {load === "ready" && !bestsellers.length && <p className="catalog-result">No bestsellers featured yet.</p>}
-          {productGrid(bestsellers)}
+          {productGrid(bestsellers, "bestsellers-title")}
         </div>
       </section>
 
@@ -326,7 +329,7 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
         </div>
         {catalogStatus}
         {load === "ready" && !featuredProducts.length && <p className="catalog-result">No products are currently available.</p>}
-        {productGrid(featuredProducts)}
+        {productGrid(featuredProducts, "home-products-title")}
       </section>
 
       <section className="about-teaser wrap" id="about" aria-labelledby="about-teaser-title">
