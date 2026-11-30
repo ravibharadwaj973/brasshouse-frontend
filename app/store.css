@@ -59,12 +59,11 @@ nav a:hover { text-decoration:underline; text-underline-offset:5px; }
 .shop { background:#f1e9de; }
 .shop h1 { font-size:clamp(2rem,4vw,3.25rem); letter-spacing:-.045em; overflow-wrap:anywhere; }
 .filter { display:flex; align-items:center; gap:8px; font-size:.9rem; font-weight:600; }
-.catalog-filters,.more-collections { display:flex; flex-wrap:wrap; gap:12px; }
+.catalog-filters { display:flex; flex-wrap:wrap; gap:12px; }
 .catalog-filters { align-items:center; margin-bottom:12px; }
 .catalog-filters .filter { min-width:0; }
 .catalog-filters :is(select,input) { max-width:min(192px,60vw); }
 .catalog-result { margin-bottom:14px; color:var(--muted); font-size:.9rem; }
-.more-collections { margin-top:16px; }
 select,input,textarea { color:var(--ink); border:1px solid #bba48e; border-radius:2px; background:#fffdf8; padding:9px 11px; min-width:0; }
 .product { display:flex; flex-direction:column; background:var(--paper); border:1px solid #dfd0bd; }
 .product-image { aspect-ratio:1.14; background:#ddc6a9; }

@@ -15,9 +15,12 @@ type BagNotice = { product: string; quantity: number; inBag: boolean };
 const bagKey = "pitalhouse-bag";
 const lineKey = (productId: string, option?: ProductVariant) => option ? productId + ":" + option.id : productId;
 const variantLabel = ({ size, design }: ProductVariant) => [size && "Size: " + size, design && "Design: " + design].filter(Boolean).join(" · ");
-const featuredCategories = ["Serveware", "Drinkware", "Puja", "Home & gifting"];
-const descriptions = ["For the table", "For the daily pour", "For moments of prayer", "For a thoughtful gift"];
-const photos = ["bowl", "tumblers", "diya", "lota"];
+const featuredCollections = [
+  { name: "Barware", description: "For the home bar", image: "collection-barware" },
+  { name: "Clock", description: "For walls with character", image: "collection-clock" },
+  { name: "Plant", description: "For a greener corner", image: "collection-plant" },
+  { name: "Tea Materials", description: "For the daily brew", image: "collection-tea" },
+];
 
 function Brand({ home }: { home: boolean }) {
   return <Link className="brand" href={home ? "#" : "/"} aria-label="Brasshouse home">
@@ -123,9 +126,8 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
   const total = lines.reduce((sum, line) => sum + (line.selection?.price ?? 0) * line.quantity, 0);
   const canCheckout = lines.length > 0 && lines.length <= 30 && load === "ready" && lines.every((line) => (line.selection?.stock ?? 0) >= line.quantity);
-  const categoryNames = [...new Set([...featuredCategories, ...catalog.map(({ name }) => name), ...products.map((product) => product.category)])];
+  const categoryNames = [...new Set([...featuredCollections.map(({ name }) => name), ...catalog.map(({ name }) => name), ...products.map((product) => product.category)])];
   const subcategories = catalog.find(({ name }) => name === category)?.subcategories ?? [];
-  const additionalCategories = categoryNames.filter((name) => !featuredCategories.includes(name));
   const search = query.trim().toLowerCase();
   const shown = sortProducts(products.filter((product) =>
     (!category || product.category === category) &&
@@ -306,6 +308,16 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
         </div>
       </section>
 
+      <section className="wrap collections" id="collections" aria-labelledby="collections-title">
+        <div className="section-head"><div><p className="eyebrow">THE BRASSHOUSE COLLECTIONS</p><h2 id="collections-title">Find your kind of brass.</h2></div><Link className="text-link" href="/products">Shop all pieces</Link></div>
+        <div className="collection-grid">
+          {featuredCollections.map(({ name, description, image }) => <Link href={{ pathname: "/products", query: { category: name } }} key={name} className="collection-card">
+            <img src={"/images/" + image + ".webp"} alt="" loading="lazy"/>
+            <span><strong>{name}</strong><small>{description}</small></span>
+          </Link>)}
+        </div>
+      </section>
+
       <section className="wrap home-products" aria-labelledby="home-products-title">
         <div className="section-head">
           <h2 id="home-products-title">Products</h2>
@@ -314,19 +326,6 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
         {catalogStatus}
         {load === "ready" && !featuredProducts.length && <p className="catalog-result">No products are currently available.</p>}
         {productGrid(featuredProducts)}
-      </section>
-
-      <section className="wrap collections" id="collections" aria-labelledby="collections-title">
-        <div className="section-head"><div><p className="eyebrow">THE BRASSHOUSE COLLECTIONS</p><h2 id="collections-title">Find your kind of brass.</h2></div><Link className="text-link" href="/products">Shop all pieces</Link></div>
-        <div className="collection-grid">
-          {featuredCategories.map((item, index) => <Link href={{ pathname: "/products", query: { category: item } }} key={item} className="collection-card">
-            <img src={"/images/" + photos[index] + ".webp"} alt="" loading="lazy"/>
-            <span><strong>{item}</strong><small>{descriptions[index]}</small></span>
-          </Link>)}
-        </div>
-        {additionalCategories.length > 0 && <nav className="more-collections" aria-label="More collections">
-          {additionalCategories.map((name) => <Link className="button button-outline" key={name} href={{ pathname: "/products", query: { category: name } }}>{name}</Link>)}
-        </nav>}
       </section>
 
       <section className="about-teaser wrap" id="about" aria-labelledby="about-teaser-title">
