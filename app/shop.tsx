@@ -13,6 +13,7 @@ import ProductExcerpt from "./product-excerpt";
 type Bag = Record<string, number>;
 type BagNotice = { product: string; quantity: number; inBag: boolean };
 const bagKey = "pitalhouse-bag";
+const homeProductLimit = 5;
 const lineKey = (productId: string, option?: ProductVariant) => option ? productId + ":" + option.id : productId;
 const variantLabel = ({ size, design }: ProductVariant) => [size && "Size: " + size, design && "Design: " + design].filter(Boolean).join(" · ");
 const featuredCollections = [
@@ -113,7 +114,8 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
   const isCatalog = catalogCategory !== undefined;
   const isHome = !about && productId === undefined && !isCatalog;
   const bestsellers = products.filter((product) => product.bestseller === true);
-  const featuredProducts = isHome ? homepageProducts(products, 12) : [];
+  const featuredProducts = isHome ? homepageProducts(products, homeProductLimit) : [];
+  const hasFullProductRow = featuredProducts.length === homeProductLimit;
   const selectedProduct = products.find(({ id }) => id === productId);
   const selectedVariant = selectedProduct?.variants?.find(({ id }) => id === variantId);
   const lines = Object.entries(bag).map(([id, quantity]) => {
@@ -229,7 +231,7 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
     </>;
   }
 
-  function productGrid(items: Product[], scrollLabelId?: string) {
+  function productGrid(items: Product[], scrollLabelId?: string, trailingLink?: ReactNode) {
     return <div className={scrollLabelId ? "products product-strip" : "products"}
       role={scrollLabelId && items.length > 2 ? "region" : undefined}
       aria-labelledby={scrollLabelId && items.length > 2 ? scrollLabelId : undefined}
@@ -247,6 +249,7 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
           </div>
         </article>;
       })}
+      {trailingLink}
     </div>;
   }
 
@@ -325,11 +328,14 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
       <section className="wrap home-products" aria-labelledby="home-products-title">
         <div className="section-head">
           <h2 id="home-products-title">Products</h2>
-          <Link className="text-link" href="/products">Explore all products <span aria-hidden="true">→</span></Link>
+          {!hasFullProductRow && <Link className="text-link" href="/products">Explore all products</Link>}
         </div>
         {catalogStatus}
         {load === "ready" && !featuredProducts.length && <p className="catalog-result">No products are currently available.</p>}
-        {productGrid(featuredProducts, "home-products-title")}
+        {productGrid(featuredProducts, "home-products-title", hasFullProductRow && <Link className="product-strip-more" href="/products">
+          <span aria-hidden="true">→</span>
+          View all products
+        </Link>)}
       </section>
 
       <section className="about-teaser wrap" id="about" aria-labelledby="about-teaser-title">
