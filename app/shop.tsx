@@ -264,6 +264,7 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
         <Link href={isHome ? "#bestsellers" : "/#bestsellers"}>Bestsellers</Link>
         <Link href={isHome ? "#collections" : "/#collections"}>Collections</Link>
         <Link href="/about" aria-current={about ? "page" : undefined}>About</Link>
+        <a href="#contact">Contact</a>
       </nav>
       <button className="bag-button" onClick={openBag}><Icon name="bag"/> Bag <span>{count}</span></button>
     </header>
@@ -353,10 +354,19 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
         </div>
       </section>}
     </main>
-    <footer><div className="wrap footer-content"><Brand home={isHome}/>
-      <p>Sample catalog · Cash on delivery</p>
-      {(instagram || facebook) && <nav aria-label="Social profiles">{instagram && <a href={instagram}>Instagram</a>}{facebook && <a href={facebook}>Facebook</a>}</nav>}
-    </div></footer>
+    <footer>
+      <section className="wrap footer-contact" id="contact" aria-labelledby="contact-title">
+        <h2 id="contact-title">Contact Brasshouse</h2>
+        <address className="contact-links">
+          <div><span>Email</span><a href="mailto:jharavi0605@gmail.com">jharavi0605@gmail.com</a></div>
+          <div><span>Phone</span><a href="tel:+919311891503">+91 93118 91503</a></div>
+        </address>
+      </section>
+      <div className="wrap footer-content"><Brand home={isHome}/>
+        <p>Sample catalog · Cash on delivery</p>
+        {(instagram || facebook) && <nav aria-label="Social profiles">{instagram && <a href={instagram}>Instagram</a>}{facebook && <a href={facebook}>Facebook</a>}</nav>}
+      </div>
+    </footer>
 
     <div className="bag-toast" role="status" aria-atomic="true">{notice && !notice.inBag && confirmation}</div>
     <dialog ref={dialog} aria-labelledby="dialog-title" onClose={() => { setNotice(undefined); setLocation(undefined); setPanel("bag"); }} onCancel={(event) => { if (pending) event.preventDefault(); }}>
