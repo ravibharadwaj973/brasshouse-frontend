@@ -19,10 +19,33 @@ export default function ProductGallery({ product, previewHref, variantPhoto }: {
     media.unshift({ kind: "image", url: cover });
   }
   if (previewHref) {
-    const preview = cover || media.find(({ kind }) => kind === "image")?.url;
-    return <Link className="product-image product-cover" href={previewHref} aria-label={"View " + product.name}>
-      {preview && <img src={preview} alt="" loading="lazy"/>}
-    </Link>;
+    const photos = [...new Set([cover, ...media.filter(({ kind }) => kind === "image").map(({ url }) => url)].filter(Boolean))];
+    const current = selected !== undefined && photos[selected] ? selected : 0;
+    function step(direction: number) {
+      setSelected((previous) => {
+        const index = previous !== undefined && photos[previous] ? previous : 0;
+        return (index + direction + photos.length) % photos.length;
+      });
+    }
+
+    return <div className="product-card-gallery">
+      <Link className="product-image product-cover" href={previewHref} aria-label={"View " + product.name}>
+        {photos[current] && <img src={photos[current]} alt="" loading="lazy"/>}
+      </Link>
+      {photos.length > 1 && <div role="group" aria-label={"Photos for " + product.name}>
+        <button className="product-photo-arrow previous" type="button" aria-label={"Previous photo of " + product.name} onClick={() => step(-1)}>
+          <span aria-hidden="true">‹</span>
+        </button>
+        <button className="product-photo-arrow next" type="button" aria-label={"Next photo of " + product.name} onClick={() => step(1)}>
+          <span aria-hidden="true">›</span>
+        </button>
+        <div className="product-photo-dots">
+          {photos.map((photo, index) => <button key={photo} type="button" aria-label={"View photo " + (index + 1) + " of " + photos.length}
+            aria-pressed={index === current} onClick={() => setSelected(index)}/>)}
+        </div>
+        <span className="product-photo-status" role="status">{selected !== undefined && "Photo " + (current + 1) + " of " + photos.length}</span>
+      </div>}
+    </div>;
   }
   const gallery = preferred ? [{ kind: "image" as const, url: preferred },
     ...media.filter(({ kind, url }) => kind !== "image" || url !== preferred)] : media;
