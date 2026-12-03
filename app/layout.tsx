@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import VisitAnalytics from "./visit-analytics";
 import AdPreferences from "./ad-preferences";
 import { WhatsAppLink } from "./shopping-info";
 import "./store.css";
@@ -20,5 +22,7 @@ export const metadata: Metadata = {
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="en-IN"><body>{children}<WhatsAppLink floating/><AdPreferences/></body></html>;
+  return <html lang="en-IN"><body>{children}<WhatsAppLink floating/><AdPreferences/>
+    <Suspense fallback={null}><VisitAnalytics/></Suspense>
+  </body></html>;
 }

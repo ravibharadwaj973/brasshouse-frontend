@@ -10,6 +10,7 @@ import { homepageProducts } from "./homepage-products";
 import ProductGallery from "./product-gallery";
 import ProductExcerpt from "./product-excerpt";
 import { trackAddToCart, trackPurchase } from "./meta-pixel";
+import { sendStoreEvent } from "./store-analytics";
 import { ShoppingInfo } from "./shopping-info";
 
 type Bag = Record<string, number>;
@@ -119,6 +120,12 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
   const featuredProducts = isHome ? homepageProducts(products, homeProductLimit) : [];
   const hasFullProductRow = featuredProducts.length === homeProductLimit;
   const selectedProduct = products.find(({ id }) => id === productId);
+  const viewedProduct = useRef<string | undefined>(undefined);
+  const viewedId = selectedProduct?.id;
+  useEffect(() => {
+    if (viewedId && viewedProduct.current !== viewedId) sendStoreEvent({ kind: "product", productId: viewedId });
+    viewedProduct.current = viewedId;
+  }, [viewedId]);
   const selectedVariant = selectedProduct?.variants?.find(({ id }) => id === variantId);
   const lines = Object.entries(bag).map(([id, quantity]) => {
     const [productId, optionId] = id.split(":");
@@ -155,6 +162,7 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
     const quantity = (bag[id] ?? 0) + 1;
     if (quantity > Math.min(99, (option ?? product).stock)) return;
     editBag(id, quantity);
+    sendStoreEvent({ kind: "cart", productId: product.id });
     trackAddToCart(product.id, (option ?? product).price);
     setNotice({ product: option ? product.name + " · " + variantLabel(option) : product.name, quantity, inBag });
   }
