@@ -36,12 +36,6 @@ nav a:hover { text-decoration:underline; text-underline-offset:5px; }
 .hero-slide[data-visible="false"] { visibility:hidden; }
 .hero-slide-feature { inset-inline-start:40%; width:60%; mask-image:linear-gradient(to right,transparent,#000 24%); }
 .hero-image::after { position:absolute; inset:0; content:""; background:linear-gradient(90deg,#f8f3e9 0%,#f8f3e9f5 26%,#f8f3e9b8 40%,transparent 61%); pointer-events:none; }
-.hero-controls { position:absolute; z-index:1; inset-inline-end:clamp(12px,3vw,42px); inset-block-end:clamp(10px,2.5vw,30px); display:flex; align-items:center; padding-inline:4px; border:1px solid #fff8e555; border-radius:30px; background:#302016e8; color:var(--paper); }
-.hero-controls button { display:grid; place-items:center; width:32px; height:40px; padding:0; border:0; border-radius:24px; background:none; color:inherit; }
-.hero-controls .hero-rotation { width:40px; }
-.hero-dot::before { content:""; width:7px; height:7px; border:1px solid currentColor; border-radius:50%; }
-.hero-dot[aria-current="true"]::before { background:currentColor; }
-.hero-controls button:focus-visible { outline:2px solid var(--gold); outline-offset:-4px; }
 .button { display:inline-flex; align-items:center; justify-content:center; min-height:46px; padding:10px 19px; font-weight:700; font-size:.9rem; border:1px solid transparent; border-radius:2px; }
 .button-gold { background:var(--gold); color:#2d1712; }
 .button-gold:hover { background:#f1c995; }
