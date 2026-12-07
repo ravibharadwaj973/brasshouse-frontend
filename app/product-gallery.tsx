@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
-import { getCardImageUrl, productImage, type Product } from "./api";
+import { getCardImageUrl, getProductVideoUrl, productImage, type Product } from "./api";
 
 function usePhotoSwipe(step: (direction: number) => void, enabled: boolean) {
   const start = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -35,10 +35,10 @@ function usePhotoSwipe(step: (direction: number) => void, enabled: boolean) {
   };
 }
 
-function GalleryArrows({ previous, next }: { previous: () => void; next: () => void }) {
+function GalleryArrows({ previous, next, item = "photo" }: { previous: () => void; next: () => void; item?: "photo" | "media" }) {
   return <>
-    <button className="product-photo-arrow previous" type="button" aria-label="Previous photo" onClick={previous}><span aria-hidden="true">‹</span></button>
-    <button className="product-photo-arrow next" type="button" aria-label="Next photo" onClick={next}><span aria-hidden="true">›</span></button>
+    <button className="product-photo-arrow previous" type="button" aria-label={"Previous " + item} onClick={previous}><span aria-hidden="true">‹</span></button>
+    <button className="product-photo-arrow next" type="button" aria-label={"Next " + item} onClick={next}><span aria-hidden="true">›</span></button>
   </>;
 }
 
@@ -54,7 +54,7 @@ export default function ProductGallery({ product, previewHref, variantPhoto }: {
     .filter(({ kind, url }) => url && (kind === "image" || url.startsWith("https://")));
   const cover = productImage(product.image);
   if (cover && !media.some(({ kind, url }) => kind === "image" && url === cover)) {
-    media.unshift({ kind: "image", url: cover });
+    media.push({ kind: "image", url: cover });
   }
   if (previewHref) {
     const photos = [...new Set([cover, ...media.filter(({ kind }) => kind === "image").map(({ url }) => url)].filter(Boolean))];
@@ -99,14 +99,21 @@ function DetailGallery({ productName, gallery, variantUrl, variantLabel }: {
   const [selected, setSelected] = useState<number>();
   const viewer = useRef<HTMLDialogElement>(null);
   const photoIndices = gallery.flatMap(({ kind }, index) => kind === "image" ? [index] : []);
-  const shown = selected !== undefined && gallery[selected] ? selected : gallery.findIndex(({ kind }) => kind === "image");
+  const shown = selected !== undefined && gallery[selected] ? selected : 0;
   const current = gallery[shown];
-  const multiple = photoIndices.length > 1;
+  const multiple = gallery.length > 1;
   const photoNumber = photoIndices.indexOf(shown) + 1;
   const caption = photoNumber ? "Photo " + photoNumber + " of " + photoIndices.length : "";
 
   function step(direction: number) {
     if (!multiple) return;
+    setSelected((previous) => {
+      const index = previous !== undefined && gallery[previous] ? previous : shown;
+      return (index + direction + gallery.length) % gallery.length;
+    });
+  }
+
+  function stepPhoto(direction: number) {
     setSelected((previous) => {
       const index = photoIndices.indexOf(previous ?? shown);
       if (index < 0) return photoIndices[direction > 0 ? 0 : photoIndices.length - 1];
@@ -125,24 +132,32 @@ function DetailGallery({ productName, gallery, variantUrl, variantLabel }: {
   return <div className="product-gallery">
     <div className="product-image detail-gallery-stage">
       {current?.kind === "video"
-        ? <video key={current.url} src={current.url} controls playsInline preload="none" aria-label={productName + " video"}/>
+        ? <ProductVideo key={current.url} url={current.url} productName={productName}/>
         : current && <button className="detail-gallery-photo" type="button" aria-label={"Enlarge " + photoAlt + " · " + caption}
           onClick={() => viewer.current?.showModal()} onKeyDown={handleArrows} {...inlineSwipe}>
           <img src={current.url} alt={photoAlt} draggable={false} loading="lazy"/>
           <span className="detail-gallery-enlarge" aria-hidden="true">⤢</span>
         </button>}
-      {multiple && current?.kind === "image" && <GalleryArrows previous={() => step(-1)} next={() => step(1)}/>}
+      {multiple && <GalleryArrows item="media" previous={() => step(-1)} next={() => step(1)}/>}
     </div>
     {gallery.length > 1 && <div className="gallery-controls" role="group" aria-label={"Media for " + productName}>
       {gallery.map(({ kind, url }, index) => <button type="button" key={index} className="gallery-item"
-        aria-pressed={index === shown} aria-label={(kind === "image" ? "View photo " : "Play video ") + (index + 1)}
+        aria-pressed={index === shown} aria-label={"View " + (kind === "image" ? "photo" : "video") + " at position " + (index + 1)}
         onClick={() => setSelected(index)}>
         {kind === "image" ? <img src={url} alt="" loading="lazy"/> : <span>Video</span>}
       </button>)}
     </div>}
     {current?.kind === "image" && <GalleryViewer viewer={viewer} src={current.url} alt={photoAlt}
-      productName={productName} caption={caption} step={multiple ? step : undefined}/>}
+      productName={productName} caption={caption} step={photoIndices.length > 1 ? stepPhoto : undefined}/>}
   </div>;
+}
+
+function ProductVideo({ url, productName }: { url: string; productName: string }) {
+  const [useOriginal, setUseOriginal] = useState(false);
+  const optimizedUrl = getProductVideoUrl(url);
+  return <video src={useOriginal ? url : optimizedUrl} controls playsInline preload="metadata"
+    aria-label={productName + " video"}
+    onError={() => { if (optimizedUrl !== url) setUseOriginal(true); }}/>;
 }
 
 type Point = { x: number; y: number };

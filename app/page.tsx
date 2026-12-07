@@ -5,7 +5,9 @@ export default function Page() {
   return <Storefront homeHero={
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-image">
-        <img src="/images/brasshouse-cover.webp" alt="Sunlit living room styled with brass sconces, a planter, and barware"
+        <img src="/images/brasshouse-cover.webp"
+          srcSet="/images/brasshouse-cover-480.webp 480w, /images/brasshouse-cover-800.webp 800w, /images/brasshouse-cover-1200.webp 1200w, /images/brasshouse-cover.webp 1584w"
+          sizes="100vw" alt="Sunlit living room styled with brass sconces, a planter, and barware"
           width={1584} height={672} loading="eager" fetchPriority="high"/>
       </div>
       <div className="hero-copy">

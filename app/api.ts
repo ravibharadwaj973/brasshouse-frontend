@@ -72,6 +72,11 @@ export function getCardImageUrl(url: string) {
   return url.replace(upload, "$1w_600,q_auto,f_auto/");
 }
 
+export function getProductVideoUrl(url: string) {
+  const upload = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/video\/upload\/)(?!s--|c_limit,h_960,w_720\/)([^?#]+)\.(?:mp4|webm)$/i;
+  return url.replace(upload, "$1c_limit,h_960,w_720/f_mp4,q_auto:eco,vc_h264/$2.mp4");
+}
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch("/api/" + path, { ...init, cache: "no-store" });
   const data = await response.json().catch(() => null);
