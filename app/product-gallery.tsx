@@ -1,39 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { getCardImageUrl, getProductVideoUrl, productImage, type Product } from "./api";
-
-function usePhotoSwipe(step: (direction: number) => void, enabled: boolean) {
-  const start = useRef<{ id: number; x: number; y: number } | null>(null);
-  const swiped = useRef(false);
-
-  return {
-    onPointerDown(event: PointerEvent<HTMLElement>) {
-      if (!enabled || !event.isPrimary || event.button !== 0) return;
-      swiped.current = false;
-      start.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
-      event.currentTarget.setPointerCapture(event.pointerId);
-    },
-    onPointerUp(event: PointerEvent<HTMLElement>) {
-      const origin = start.current;
-      if (origin?.id !== event.pointerId) return;
-      start.current = null;
-      const dx = event.clientX - origin.x;
-      const dy = event.clientY - origin.y;
-      if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy) * 1.25) return;
-      swiped.current = true;
-      step(dx < 0 ? 1 : -1);
-    },
-    onPointerCancel() { start.current = null; },
-    onClickCapture(event: MouseEvent<HTMLElement>) {
-      if (!swiped.current || event.detail === 0) return;
-      swiped.current = false;
-      event.preventDefault();
-      event.stopPropagation();
-    },
-  };
-}
 
 function GalleryArrows({ previous, next, item = "photo" }: { previous: () => void; next: () => void; item?: "photo" | "media" }) {
   return <>
@@ -48,6 +17,7 @@ export default function ProductGallery({ product, previewHref, variantPhoto }: {
   variantPhoto?: { url: string; label: string };
 }) {
   const [selected, setSelected] = useState<number>();
+  const cardTrack = useRef<HTMLAnchorElement>(null);
   const preferred = productImage(variantPhoto?.url ?? "");
   const media = (product.media ?? [])
     .map(({ kind, url }) => ({ kind, url: productImage(url) }))
@@ -59,16 +29,24 @@ export default function ProductGallery({ product, previewHref, variantPhoto }: {
   if (previewHref) {
     const photos = [...new Set([cover, ...media.filter(({ kind }) => kind === "image").map(({ url }) => url)].filter(Boolean))];
     const current = selected !== undefined && photos[selected] ? selected : 0;
+
+    function selectPhoto(index: number) {
+      const track = cardTrack.current;
+      if (track) track.scrollTo({ left: index * track.clientWidth });
+    }
+
     function step(direction: number) {
-      setSelected((previous) => {
-        const index = previous !== undefined && photos[previous] ? previous : 0;
-        return (index + direction + photos.length) % photos.length;
-      });
+      selectPhoto((current + direction + photos.length) % photos.length);
     }
 
     return <div className="product-card-gallery">
-      <Link className="product-image product-cover" href={previewHref} aria-label={"View " + product.name}>
-        {photos[current] && <img src={getCardImageUrl(photos[current])} alt="" loading="lazy" decoding="async"/>}
+      <Link ref={cardTrack} className="product-image product-cover" data-multiple={photos.length > 1}
+        href={previewHref} aria-label={"View " + product.name} draggable={false}
+        onScroll={(event) => {
+          const { clientWidth, scrollLeft } = event.currentTarget;
+          if (clientWidth) setSelected(Math.max(0, Math.min(photos.length - 1, Math.round(scrollLeft / clientWidth))));
+        }}>
+        {photos.map((photo) => <img key={photo} src={getCardImageUrl(photo)} alt="" loading="lazy" decoding="async" draggable={false}/>)}
       </Link>
       {photos.length > 1 && <div className="product-card-controls" role="group" aria-label={"Photos for " + product.name}>
         <button className="product-photo-arrow previous" type="button" aria-label={"Previous photo of " + product.name} onClick={() => step(-1)}>
@@ -76,7 +54,7 @@ export default function ProductGallery({ product, previewHref, variantPhoto }: {
         </button>
         <div className="product-photo-dots">
           {photos.map((photo, index) => <button key={photo} type="button" aria-label={"View photo " + (index + 1) + " of " + photos.length}
-            aria-pressed={index === current} onClick={() => setSelected(index)}/>)}
+            aria-pressed={index === current} onClick={() => selectPhoto(index)}/>)}
         </div>
         <button className="product-photo-arrow next" type="button" aria-label={"Next photo of " + product.name} onClick={() => step(1)}>
           <span aria-hidden="true">›</span>
@@ -98,6 +76,7 @@ function DetailGallery({ productName, gallery, variantUrl, variantLabel }: {
 }) {
   const [selected, setSelected] = useState<number>();
   const viewer = useRef<HTMLDialogElement>(null);
+  const track = useRef<HTMLDivElement>(null);
   const photoIndices = gallery.flatMap(({ kind }, index) => kind === "image" ? [index] : []);
   const shown = selected !== undefined && gallery[selected] ? selected : 0;
   const current = gallery[shown];
@@ -105,46 +84,62 @@ function DetailGallery({ productName, gallery, variantUrl, variantLabel }: {
   const photoNumber = photoIndices.indexOf(shown) + 1;
   const caption = photoNumber ? "Photo " + photoNumber + " of " + photoIndices.length : "";
 
+  function select(index: number) {
+    const row = track.current;
+    const slide = row?.children.item(index);
+    if (row && slide instanceof HTMLElement) row.scrollLeft = slide.offsetLeft;
+    setSelected(index);
+  }
+
+  function syncSelection(row: HTMLDivElement) {
+    const second = row.children.item(1);
+    if (!(second instanceof HTMLElement) || !second.offsetLeft) return;
+    const index = Math.round(row.scrollLeft / second.offsetLeft);
+    setSelected(Math.max(0, Math.min(gallery.length - 1, index)));
+  }
+
   function step(direction: number) {
     if (!multiple) return;
-    setSelected((previous) => {
-      const index = previous !== undefined && gallery[previous] ? previous : shown;
-      return (index + direction + gallery.length) % gallery.length;
-    });
+    select((shown + direction + gallery.length) % gallery.length);
   }
 
   function stepPhoto(direction: number) {
-    setSelected((previous) => {
-      const index = photoIndices.indexOf(previous ?? shown);
-      if (index < 0) return photoIndices[direction > 0 ? 0 : photoIndices.length - 1];
-      return photoIndices[(index + direction + photoIndices.length) % photoIndices.length];
-    });
+    select(photoIndices[(photoNumber - 1 + direction + photoIndices.length) % photoIndices.length]);
   }
 
   function handleArrows(event: KeyboardEvent<HTMLElement>) {
-    if (!multiple || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+    if (!multiple || event.target instanceof HTMLVideoElement || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
     event.preventDefault();
     step(event.key === "ArrowRight" ? 1 : -1);
+    track.current?.focus({ preventScroll: true });
   }
 
-  const inlineSwipe = usePhotoSwipe(step, multiple);
   const photoAlt = current?.url === variantUrl && variantLabel ? productName + " · " + variantLabel : productName;
-  return <div className="product-gallery">
-    <div className="product-image detail-gallery-stage">
-      {current?.kind === "video"
-        ? <ProductVideo key={current.url} url={current.url} productName={productName}/>
-        : current && <button className="detail-gallery-photo" type="button" aria-label={"Enlarge " + photoAlt + " · " + caption}
-          onClick={() => viewer.current?.showModal()} onKeyDown={handleArrows} {...inlineSwipe}>
-          <img src={current.url} alt={photoAlt} draggable={false} loading="lazy"/>
-          <span className="detail-gallery-enlarge" aria-hidden="true">⤢</span>
-        </button>}
-      {multiple && <GalleryArrows item="media" previous={() => step(-1)} next={() => step(1)}/>}
+  return <div className="product-gallery" data-multiple={multiple}>
+    <div ref={track} className="detail-gallery-track" tabIndex={-1}
+      onScroll={(event) => syncSelection(event.currentTarget)} onKeyDown={handleArrows}>
+      {gallery.map(({ kind, url }, index) => {
+        const active = index === shown;
+        return <div key={index} className="product-image detail-gallery-stage">
+          {kind === "video" ? active
+            ? <ProductVideo key={url} url={url} productName={productName}/>
+            : <button className="detail-gallery-photo detail-gallery-video" type="button" tabIndex={-1}
+                aria-label={"Show video " + (index + 1)} onClick={() => select(index)}>▶</button>
+            : <button className="detail-gallery-photo" type="button" tabIndex={active ? 0 : -1}
+                aria-label={active ? "Enlarge " + photoAlt + " · " + caption : "Show photo at position " + (index + 1)}
+                onClick={() => { if (active) viewer.current?.showModal(); else select(index); }}>
+                <img src={url} alt={active ? photoAlt : ""} draggable={false} decoding="async" loading={active ? "eager" : "lazy"}/>
+                {active && <span className="detail-gallery-enlarge" aria-hidden="true">⤢</span>}
+              </button>}
+          {active && multiple && <GalleryArrows item="media" previous={() => step(-1)} next={() => step(1)}/>}
+        </div>;
+      })}
     </div>
     {gallery.length > 1 && <div className="gallery-controls" role="group" aria-label={"Media for " + productName}>
       {gallery.map(({ kind, url }, index) => <button type="button" key={index} className="gallery-item"
         aria-pressed={index === shown} aria-label={"View " + (kind === "image" ? "photo" : "video") + " at position " + (index + 1)}
-        onClick={() => setSelected(index)}>
-        {kind === "image" ? <img src={url} alt="" loading="lazy"/> : <span>Video</span>}
+        onClick={() => select(index)}>
+        {kind === "image" ? <img src={getCardImageUrl(url)} alt="" loading="lazy"/> : <span>Video</span>}
       </button>)}
     </div>}
     {current?.kind === "image" && <GalleryViewer viewer={viewer} src={current.url} alt={photoAlt}

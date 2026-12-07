@@ -94,8 +94,12 @@ select,input,textarea { color:var(--ink); border:1px solid #bba48e; border-radiu
 .product-prices { display:flex; flex-direction:column; gap:2px; }
 .product-original-price { color:var(--muted); font-size:.85rem; }
 .product-cover { display:block; aspect-ratio:4 / 5; max-height:340px; overflow:hidden; background:var(--cream); }
+.product-cover[data-multiple="false"] { touch-action:pan-y pinch-zoom; }
+.product-cover[data-multiple="true"] { display:grid; grid-template-rows:minmax(0,1fr); grid-auto-flow:column; grid-auto-columns:100%; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; scroll-behavior:smooth; scrollbar-width:none; }
+.product-cover::-webkit-scrollbar { display:none; }
 .product-cover:focus-visible { outline-offset:-4px; }
 .product-cover img { object-fit:contain; }
+.product-cover[data-multiple="true"] img { min-width:0; min-height:0; scroll-snap-align:start; scroll-snap-stop:always; }
 .product-card-gallery { position:relative; flex:none; }
 .product-card-controls { display:grid; grid-template-columns:38px minmax(0,1fr) 38px; align-items:center; border-bottom:1px solid #dfd0bd; }
 .product-photo-arrow { position:absolute; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; background:none; color:var(--wine); }
@@ -130,11 +134,21 @@ select,input,textarea { color:var(--ink); border:1px solid #bba48e; border-radiu
 .product .product-prices { flex-direction:row; align-items:baseline; flex-wrap:wrap; gap:2px 8px; line-height:1.3; }
 .product-detail { padding-block:clamp(24px,5vw,56px) clamp(36px,7vw,84px); }
 .product-detail > :not(:first-child) { margin-top:22px; }
-.product-detail-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:clamp(20px,5vw,68px); align-items:start; }
-.product-detail .product-image { aspect-ratio:4 / 5; max-height:660px; background:var(--cream); overflow:hidden; }
+.product-detail-layout { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:clamp(20px,5vw,68px); align-items:start; }
+.product-detail .product-gallery { min-width:0; width:100%; }
+.product-detail .product-gallery[data-multiple="true"] { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:start; }
+.detail-gallery-track { --detail-slide-width:100%; position:relative; display:grid; grid-auto-flow:column; grid-auto-columns:var(--detail-slide-width); gap:10px; min-width:0; overflow-x:auto; scroll-snap-type:x mandatory; overscroll-behavior-inline:contain; scrollbar-width:none; }
+.detail-gallery-track::-webkit-scrollbar { display:none; }
+.product-detail .product-image { min-width:0; width:100%; aspect-ratio:4 / 5; max-height:740px; scroll-snap-align:start; background:var(--cream); overflow:hidden; border-radius:12px; }
+.product-detail .gallery-controls { flex-direction:column; flex-wrap:nowrap; gap:8px; padding:2px; border:0; }
+.product-detail .gallery-item { flex:none; width:58px; height:64px; border-radius:6px; overflow:hidden; }
+.product-detail .gallery-item img { object-fit:contain; }
 .product-detail .product-image img { object-fit:contain; }
 .detail-gallery-stage { position:relative; }
-.detail-gallery-photo { position:relative; display:block; width:100%; height:100%; padding:0; border:0; background:none; cursor:zoom-in; touch-action:pan-y pinch-zoom; }
+.detail-gallery-stage > :is(.detail-gallery-photo,video) { position:absolute; inset:0; }
+.detail-gallery-photo { display:block; width:100%; height:100%; padding:0; border:0; background:none; cursor:zoom-in; touch-action:manipulation; }
+.detail-gallery-photo[tabindex="-1"] { cursor:pointer; }
+.detail-gallery-video { color:var(--wine); font-size:1.4rem; }
 .detail-gallery-photo:focus-visible { outline-offset:-4px; }
 .detail-gallery-enlarge { position:absolute; inset-inline-end:8px; bottom:8px; display:grid; place-items:center; width:32px; height:32px; background:var(--paper); color:var(--wine); border:1px solid var(--line); border-radius:50%; font-size:1.25rem; line-height:1; }
 dialog.gallery-viewer { margin:auto; width:min(1200px,calc(100% - 16px)); max-width:none; height:calc(100dvh - 16px); max-height:none; padding:clamp(8px,2vw,20px); border:0; border-radius:6px; background:#251811; color:var(--paper); }
@@ -224,7 +238,11 @@ dialog .bag-toast { bottom:max(16px,env(safe-area-inset-bottom)); }
   .collection-grid,.products { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
   .products.product-strip { grid-auto-columns:calc((100% - 12px) / 2); }
   .product-detail-layout { grid-template-columns:minmax(0,1fr); }
-  .product-detail .product-image { max-height:clamp(168px,55vw,260px); }
+  .product-detail .product-gallery { justify-self:center; width:min(100%,620px); }
+  .product-detail .product-gallery[data-multiple="true"] { display:block; }
+  .product-detail .product-image { aspect-ratio:3 / 4; max-height:min(72svh,620px); }
+  .product-detail .gallery-controls { flex-direction:row; overflow-x:auto; padding:8px 2px; }
+  .product-detail .gallery-item { width:48px; height:52px; }
   .header { position:relative; z-index:3; min-height:64px; grid-template-columns:1fr auto 1fr; gap:4px; }
   .header .brand { width:118px; justify-self:center; }
   .menu-button { display:grid; place-items:center; justify-self:start; width:44px; height:44px; margin-inline-start:-8px; padding:0; border:0; background:none; color:var(--ink); }
@@ -243,10 +261,13 @@ dialog .bag-toast { bottom:max(16px,env(safe-area-inset-bottom)); }
   .product-content { --card-padding:11px; }
   .products.product-strip { grid-auto-columns:clamp(180px,67%,285px); margin-inline-end:-20px; padding-inline:1px 20px; scroll-padding-inline-start:1px; }
   .product h3 { font-size:1.2rem; }
+  .product-detail .product-gallery[data-multiple="true"] { width:calc(100% + 20px); justify-self:start; }
+  .product-gallery[data-multiple="true"] .detail-gallery-track { --detail-slide-width:calc(100% - 32px); }
   dialog { padding:17px; }
 }
 @media (prefers-reduced-motion:reduce) {
   html { scroll-behavior:auto; }
+  .product-cover[data-multiple="true"] { scroll-behavior:auto; }
   .hero-frame[data-phase] { animation:none; }
   * { transition:none !important; }
 }
