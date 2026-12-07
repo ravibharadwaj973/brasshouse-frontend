@@ -32,11 +32,12 @@ function Brand({ home }: { home: boolean }) {
   </Link>;
 }
 
-function Icon({ name }: { name: "bag" | "box" | "close" }) {
+function Icon({ name }: { name: "bag" | "box" | "close" | "menu" }) {
   const art = {
     bag: <><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 1 1 6 0v3"/></>,
     box: <><path d="m3 7 9-4 9 4v10l-9 4-9-4V7Z"/><path d="m3 7 9 4 9-4M12 11v10M7.5 5l9 4"/></>,
     close: <path d="m6 6 12 12M18 6 6 18"/>,
+    menu: <path d="M4 6h16M4 12h16M4 18h16"/>,
   };
   return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.45" aria-hidden="true">{art[name]}</svg>;
 }
@@ -60,11 +61,23 @@ export default function Shop({ about, productId, catalogCategory, homeHero, inst
   const [notice, setNotice] = useState<BagNotice>();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const latestCatalogRequest = useRef(0);
   const requestKey = useRef("");
   const submitted = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const checkoutForm = useRef<HTMLFormElement>(null);
+  const header = useRef<HTMLElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Node && !header.current?.contains(event.target)) setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [menuOpen]);
 
   const loadProducts = useCallback(async (inBackground = false) => {
     const request = ++latestCatalogRequest.current;
@@ -276,16 +289,24 @@ export default function Shop({ about, productId, catalogCategory, homeHero, inst
 
   return <>
     <div className="announcement"><Icon name="box"/> Cash on delivery available</div>
-    <header className="header wrap">
+    <header ref={header} className="header wrap" onKeyDown={(event) => {
+      if (event.key !== "Escape" || !menuOpen) return;
+      setMenuOpen(false);
+      menuButton.current?.focus();
+    }}>
+      <button ref={menuButton} type="button" className="menu-button" aria-controls="main-navigation"
+        aria-expanded={menuOpen} aria-label={menuOpen ? "Close menu" : "Open menu"}
+        onClick={() => setMenuOpen((previous) => !previous)}><Icon name={menuOpen ? "close" : "menu"}/></button>
       <Brand home={isHome}/>
-      <nav aria-label="Main navigation">
+      <nav id="main-navigation" aria-label="Main navigation" data-open={menuOpen}
+        onClick={(event) => { if ((event.target as HTMLElement).closest("a")) setMenuOpen(false); }}>
         <Link href="/products" aria-current={isCatalog ? "page" : undefined}>Products</Link>
         <Link href={isHome ? "#bestsellers" : "/#bestsellers"}>Bestsellers</Link>
         <Link href={isHome ? "#collections" : "/#collections"}>Collections</Link>
         <Link href="/about" aria-current={about ? "page" : undefined}>About</Link>
         <a href="#contact">Contact</a>
       </nav>
-      <button className="bag-button" onClick={openBag}><Icon name="bag"/> Bag <span>{count}</span></button>
+      <button className="bag-button" onClick={() => { setMenuOpen(false); openBag(); }}><Icon name="bag"/> Bag <span>{count}</span></button>
     </header>
     <main>{productId !== undefined && <section className="wrap product-detail">
       <Link className="text-link" href="/products">Back to products</Link>
