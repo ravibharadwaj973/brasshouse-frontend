@@ -45,7 +45,7 @@ export default function HeroCarousel() {
 
   useEffect(() => {
     if (!playing || hovered || shown !== requested) return;
-    const timer = window.setTimeout(() => setRequested((shown + 1) % slides.length), 1400);
+    const timer = window.setTimeout(() => setRequested((shown + 1) % slides.length), 1100);
     return () => window.clearTimeout(timer);
   }, [hovered, playing, requested, shown]);
 
