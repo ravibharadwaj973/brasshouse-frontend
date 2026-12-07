@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { api, json, money, type CatalogCategory, type Customer, type DeliveryLocation, type OrderReceipt, type Product, type ProductVariant } from "./api";
+import { api, getCardImageUrl, json, money, productImage, type CatalogCategory, type Customer, type DeliveryLocation, type OrderReceipt, type Product, type ProductVariant } from "./api";
 import DeliveryLocationPicker from "./delivery-location";
 import { prepareAddressAutofill } from "./address-autofill";
 import { catalogSorts, sortProducts, type CatalogSort } from "./catalog-sort";
@@ -235,14 +235,26 @@ export default function Shop({ about, productId, catalogCategory, homeHero, inst
     const needsOption = variants.length > 0 && !option;
     const limitReached = (bag[lineKey(product.id, option)] ?? 0) >= Math.min(99, selection.stock);
     return <>
-      {variants.length > 0 && <label className="product-option">Size or design
-        <select value={option?.id ?? ""} onChange={(event) => setVariantId(event.target.value)}>
-          <option value="">Choose an option</option>
-          {variants.map((variant) => <option key={variant.id} value={variant.id} disabled={!variant.stock}>
-            {variantLabel(variant)}{variant.stock ? "" : " · Sold out"}
-          </option>)}
-        </select>
-      </label>}
+      {variants.length > 0 && <fieldset className="product-options">
+        <legend>Size or design</legend>
+        <div className="product-variant-list">
+          {variants.map((variant) => {
+            const photo = variant.image ? productImage(variant.image) : "";
+            return <label className="product-variant-choice" key={variant.id}>
+              <input type="radio" name="product-variant" value={variant.id} checked={option?.id === variant.id}
+                disabled={!variant.stock} onChange={() => setVariantId(variant.id)}/>
+              <span className="product-variant-box">
+                {photo && <img src={getCardImageUrl(photo)} alt="" width={40} height={40} loading="lazy"/>}
+                <span className="product-variant-label">
+                  <strong>{variant.design || variant.size}</strong>
+                  {variant.design && variant.size && <small>{variant.size}</small>}
+                  {!variant.stock && <small>Sold out</small>}
+                </span>
+              </span>
+            </label>;
+          })}
+        </div>
+      </fieldset>}
       <div className="product-action">
         {selection.originalPrice != null && selection.originalPrice > selection.price ?
           <div className="product-prices">
