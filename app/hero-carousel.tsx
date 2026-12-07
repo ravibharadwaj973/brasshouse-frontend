@@ -32,12 +32,16 @@ const slides: { alt: string; src: string; srcSet: string; fullWidth?: boolean; p
 export default function HeroCarousel() {
   const [shown, setShown] = useState(0);
   const [requested, setRequested] = useState(0);
+  const [outgoing, setOutgoing] = useState<number>();
   const [playing, setPlaying] = useState(false);
   const [hovered, setHovered] = useState(false);
 
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setPlaying(!preference.matches);
+    const update = () => {
+      setPlaying(!preference.matches);
+      if (preference.matches) setOutgoing(undefined);
+    };
     update();
     preference.addEventListener("change", update);
     return () => preference.removeEventListener("change", update);
@@ -45,7 +49,7 @@ export default function HeroCarousel() {
 
   useEffect(() => {
     if (!playing || hovered || shown !== requested) return;
-    const timer = window.setTimeout(() => setRequested((shown + 1) % slides.length), 1100);
+    const timer = window.setTimeout(() => setRequested((shown + 1) % slides.length), 1400);
     return () => window.clearTimeout(timer);
   }, [hovered, playing, requested, shown]);
 
@@ -53,20 +57,28 @@ export default function HeroCarousel() {
     onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovered(true); }}
     onPointerLeave={() => setHovered(false)}>
     {slides.map(({ alt, src, srcSet, fullWidth, position }, index) => {
-      if (index !== shown && index !== requested) return null;
-      const first = index === 0;
-      return <img key={src} className={fullWidth ? "hero-slide" : "hero-slide hero-slide-feature"}
-        data-visible={index === shown} aria-hidden={index !== shown}
-        src={src} srcSet={srcSet} sizes={fullWidth ? "100vw" : "(max-width: 790px) 100vw, 60vw"}
-        alt={alt} width={fullWidth ? 1584 : 900} height={fullWidth ? 672 : 600}
-        style={position ? { objectPosition: position } : undefined}
-        loading="eager" fetchPriority={first ? "high" : "low"}
-        onLoad={() => { if (index === requested) setShown(index); }}
-        onError={() => {
-          if (requested !== index || shown === index) return;
-          setRequested(shown);
-          setPlaying(false);
-        }}/>;
+      if (index !== shown && index !== requested && index !== outgoing) return null;
+      const active = index === shown;
+      const phase = active ? (outgoing === undefined ? "current" : "entering") : index === outgoing ? "leaving" : "loading";
+      return <div key={src} className="hero-frame" data-phase={phase} aria-hidden={!active}
+        onAnimationEnd={phase === "entering" ? () => setOutgoing(undefined) : undefined}>
+        <img className={fullWidth ? "hero-slide" : "hero-slide hero-slide-feature"}
+          data-visible={active}
+          src={src} srcSet={srcSet} sizes={fullWidth ? "100vw" : "(max-width: 790px) 100vw, 60vw"}
+          alt={alt} width={fullWidth ? 1584 : 900} height={fullWidth ? 672 : 600}
+          style={position ? { objectPosition: position } : undefined}
+          loading="eager" fetchPriority={index === 0 ? "high" : "low"}
+          onLoad={() => {
+            if (index !== requested || active) return;
+            if (playing) setOutgoing(shown);
+            setShown(index);
+          }}
+          onError={() => {
+            if (requested !== index || active) return;
+            setRequested(shown);
+            setPlaying(false);
+          }}/>
+      </div>;
     })}
   </div>;
 }
