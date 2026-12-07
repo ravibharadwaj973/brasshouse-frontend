@@ -32,17 +32,18 @@ function Brand({ home }: { home: boolean }) {
   </Link>;
 }
 
-function Icon({ name }: { name: "bag" | "spark" | "box" | "close" }) {
+function Icon({ name }: { name: "bag" | "box" | "close" }) {
   const art = {
     bag: <><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 1 1 6 0v3"/></>,
-    spark: <path d="M12 2c0 6 4 10 10 10-6 0-10 4-10 10 0-6-4-10-10-10 6 0 10-4 10-10Z"/>,
     box: <><path d="m3 7 9-4 9 4v10l-9 4-9-4V7Z"/><path d="m3 7 9 4 9-4M12 11v10M7.5 5l9 4"/></>,
     close: <path d="m6 6 12 12M18 6 6 18"/>,
   };
   return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.45" aria-hidden="true">{art[name]}</svg>;
 }
 
-export default function Shop({ about, productId, catalogCategory, instagram, facebook }: { about?: ReactNode; productId?: string; catalogCategory?: string; instagram?: string; facebook?: string }) {
+export default function Shop({ about, productId, catalogCategory, homeHero, instagram, facebook }: {
+  about?: ReactNode; productId?: string; catalogCategory?: string; homeHero?: ReactNode; instagram?: string; facebook?: string;
+}) {
   const [products, setProducts] = useState<Product[]>([]);
   const [load, setLoad] = useState<"loading" | "ready" | "error">("loading");
   const [catalog, setCatalog] = useState<CatalogCategory[]>([]);
@@ -306,15 +307,7 @@ export default function Shop({ about, productId, catalogCategory, instagram, fac
     </section>}
     {about}
     {isHome && <>
-      <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-copy">
-          <p className="eyebrow"><Icon name="spark"/> THE BRASS COLLECTION</p>
-          <h1 id="hero-title">A little brass.<br/><em>A lot of warmth.</em></h1>
-          <p>Brass pieces for the way you gather, give, and make a home.</p>
-          <Link className="button button-gold" href="/products">Shop the collection</Link>
-        </div>
-        <div className="hero-image"><img src="/images/brasshouse-cover.webp" alt="Sunlit living room styled with brass sconces, a planter, and barware" width={1584} height={672} fetchPriority="high"/></div>
-      </section>
+      {homeHero}
 
       <section className="shop" id="bestsellers" aria-labelledby="bestsellers-title">
         <div className="wrap" id="shop">

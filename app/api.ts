@@ -67,6 +67,11 @@ export function productImage(image: string) {
   }
 }
 
+export function getCardImageUrl(url: string) {
+  const upload = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(?!s--|w_600,q_auto,f_auto\/)/;
+  return url.replace(upload, "$1w_600,q_auto,f_auto/");
+}
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch("/api/" + path, { ...init, cache: "no-store" });
   const data = await response.json().catch(() => null);

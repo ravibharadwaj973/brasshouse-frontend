@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
-import { productImage, type Product } from "./api";
+import { getCardImageUrl, productImage, type Product } from "./api";
 
 function usePhotoSwipe(step: (direction: number) => void, enabled: boolean) {
   const start = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -68,7 +68,7 @@ export default function ProductGallery({ product, previewHref, variantPhoto }: {
 
     return <div className="product-card-gallery">
       <Link className="product-image product-cover" href={previewHref} aria-label={"View " + product.name}>
-        {photos[current] && <img src={photos[current]} alt="" loading="lazy"/>}
+        {photos[current] && <img src={getCardImageUrl(photos[current])} alt="" loading="lazy" decoding="async"/>}
       </Link>
       {photos.length > 1 && <div role="group" aria-label={"Photos for " + product.name}>
         <button className="product-photo-arrow previous" type="button" aria-label={"Previous photo of " + product.name} onClick={() => step(-1)}>

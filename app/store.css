@@ -1,6 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap");
-
-:root { --paper:#faf6ee; --cream:#f1e8d9; --ink:#302016; --muted:#6e594a; --wine:#431f1d; --gold:#e6b777; --line:#d9cbb9; --serif:"Playfair Display", Georgia, serif; --sans:"DM Sans", Arial, sans-serif; }
+:root { --paper:#faf6ee; --cream:#f1e8d9; --ink:#302016; --muted:#6e594a; --wine:#431f1d; --gold:#e6b777; --line:#d9cbb9; --serif:var(--font-playfair), Georgia, serif; --sans:var(--font-dm-sans), Arial, sans-serif; }
 * { box-sizing:border-box; }
 html { scroll-behavior:smooth; }
 body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.55 var(--sans); }
