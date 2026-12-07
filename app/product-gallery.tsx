@@ -70,17 +70,17 @@ export default function ProductGallery({ product, previewHref, variantPhoto }: {
       <Link className="product-image product-cover" href={previewHref} aria-label={"View " + product.name}>
         {photos[current] && <img src={getCardImageUrl(photos[current])} alt="" loading="lazy" decoding="async"/>}
       </Link>
-      {photos.length > 1 && <div role="group" aria-label={"Photos for " + product.name}>
+      {photos.length > 1 && <div className="product-card-controls" role="group" aria-label={"Photos for " + product.name}>
         <button className="product-photo-arrow previous" type="button" aria-label={"Previous photo of " + product.name} onClick={() => step(-1)}>
           <span aria-hidden="true">‹</span>
-        </button>
-        <button className="product-photo-arrow next" type="button" aria-label={"Next photo of " + product.name} onClick={() => step(1)}>
-          <span aria-hidden="true">›</span>
         </button>
         <div className="product-photo-dots">
           {photos.map((photo, index) => <button key={photo} type="button" aria-label={"View photo " + (index + 1) + " of " + photos.length}
             aria-pressed={index === current} onClick={() => setSelected(index)}/>)}
         </div>
+        <button className="product-photo-arrow next" type="button" aria-label={"Next photo of " + product.name} onClick={() => step(1)}>
+          <span aria-hidden="true">›</span>
+        </button>
         <span className="product-photo-status" role="status">{selected !== undefined && "Photo " + (current + 1) + " of " + photos.length}</span>
       </div>}
     </div>;

@@ -228,7 +228,7 @@ export default function Shop({ about, productId, catalogCategory, homeHero, inst
     const variants = product.variants ?? [];
     if (variants.length && !detail) return <div className="product-action">
       <strong>From {money(product.price)}</strong>
-      <Link className="button button-outline" href={"/product/" + encodeURIComponent(product.id)}>Choose options</Link>
+      <Link className="button button-solid" href={"/product/" + encodeURIComponent(product.id)}>Choose options</Link>
     </div>;
     const option = detail ? selectedVariant : undefined;
     const selection = option ?? product;
@@ -246,10 +246,15 @@ export default function Shop({ about, productId, catalogCategory, homeHero, inst
       <div className="product-action">
         {selection.originalPrice != null && selection.originalPrice > selection.price ?
           <div className="product-prices">
-            <span className="product-original-price">Was <s>{money(selection.originalPrice)}</s></span>
-            <strong>Now {money(selection.price)}</strong>
+            {detail ? <>
+              <span className="product-original-price">Was <s>{money(selection.originalPrice)}</s></span>
+              <strong>Now {money(selection.price)}</strong>
+            </> : <>
+              <strong>{money(selection.price)}</strong>
+              <span className="product-original-price"><s>{money(selection.originalPrice)}</s></span>
+            </>}
           </div> : <strong>{needsOption ? "From " : ""}{money(selection.price)}</strong>}
-        <button className={detail ? "button button-solid" : "button button-outline"} disabled={needsOption || limitReached}
+        <button className="button button-solid" disabled={needsOption || limitReached}
           onClick={() => addToBag(product, option)}>
           {needsOption ? "Choose an option" : !selection.stock ? "Sold out" : limitReached ? "Limit reached" : "Add to bag"}
         </button>
@@ -267,10 +272,12 @@ export default function Shop({ about, productId, catalogCategory, homeHero, inst
         return <article className="product" key={product.id}>
           <ProductGallery product={product} previewHref={href}/>
           <div className="product-content">
-            <p className="product-category">{[product.category, product.subcategory].filter(Boolean).join(" / ")}</p>
+            {!scrollLabelId && <p className="product-category">{[product.category, product.subcategory].filter(Boolean).join(" / ")}</p>}
             <h3><Link href={href}>{product.name}</Link></h3>
-            <ProductExcerpt description={product.description} shortDescription={product.shortDescription} name={product.name} href={href}/>
-            {product.size && !product.variants?.length && <p className="product-size"><strong>Size</strong> {product.size}</p>}
+            {!scrollLabelId && <>
+              <ProductExcerpt description={product.description} shortDescription={product.shortDescription} name={product.name} href={href}/>
+              {product.size && !product.variants?.length && <p className="product-size"><strong>Size</strong> {product.size}</p>}
+            </>}
             {purchase(product)}
           </div>
         </article>;
