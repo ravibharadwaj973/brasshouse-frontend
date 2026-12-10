@@ -7,6 +7,7 @@ import DeliveryLocationPicker from "./delivery-location";
 import { prepareAddressAutofill } from "./address-autofill";
 import { catalogSorts, sortProducts, type CatalogSort } from "./catalog-sort";
 import { homepageProducts } from "./homepage-products";
+import { similarProducts } from "./similar-products";
 import ProductGallery from "./product-gallery";
 import ProductExcerpt from "./product-excerpt";
 import { trackAddToCart, trackPurchase } from "./meta-pixel";
@@ -134,6 +135,7 @@ export default function Shop({ about, productId, catalogCategory, homeHero, inst
   const featuredProducts = isHome ? homepageProducts(products, homeProductLimit) : [];
   const hasFullProductRow = featuredProducts.length === homeProductLimit;
   const selectedProduct = products.find(({ id }) => id === productId);
+  const recommendations = selectedProduct ? similarProducts(selectedProduct, products) : [];
   const viewedProduct = useRef<string | undefined>(undefined);
   const viewedId = selectedProduct?.id;
   useEffect(() => {
@@ -275,10 +277,11 @@ export default function Shop({ about, productId, catalogCategory, homeHero, inst
   }
 
   function productGrid(items: Product[], scrollLabelId?: string, trailingLink?: ReactNode) {
+    const scrollable = scrollLabelId && (items.length > 1 || trailingLink);
     return <div className={scrollLabelId ? "products product-strip" : "products"}
-      role={scrollLabelId && items.length > 2 ? "region" : undefined}
-      aria-labelledby={scrollLabelId && items.length > 2 ? scrollLabelId : undefined}
-      tabIndex={scrollLabelId && items.length > 2 ? 0 : undefined}>
+      role={scrollable ? "region" : undefined}
+      aria-labelledby={scrollable ? scrollLabelId : undefined}
+      tabIndex={scrollable ? 0 : undefined}>
       {items.map((product) => {
         const href = "/product/" + encodeURIComponent(product.id);
         return <article className="product" key={product.id}>
@@ -344,6 +347,12 @@ export default function Shop({ about, productId, catalogCategory, homeHero, inst
           {selectedProduct.size && !selectedProduct.variants?.length && <p className="product-size"><strong>Size</strong> {selectedProduct.size}</p>}
         </div>
       </article>}
+    </section>}
+    {recommendations.length > 0 && <section className="wrap similar-products" aria-labelledby="similar-products-title">
+      <div className="section-head">
+        <h2 id="similar-products-title">Similar products</h2>
+      </div>
+      {productGrid(recommendations, "similar-products-title")}
     </section>}
     {about}
     {isHome && <>
