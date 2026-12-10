@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     description,
     type: "website",
     siteName: "Brasshouse",
-    images: site ? [{ url: "/images/brasshouse-cover.webp", alt: "Sunlit living room styled with brass sconces, a planter, and barware", width: 1584, height: 672 }] : [],
+    images: site ? [{ url: "/images/hero-brass-wall-1584.webp", alt: "Three rows of brass wall plaques with a round peacock-boat plaque at the center", width: 1584, height: 672 }] : [],
   },
 };
 

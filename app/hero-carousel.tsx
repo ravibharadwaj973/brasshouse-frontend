@@ -4,6 +4,13 @@ import { useEffect, useState } from "react";
 
 const slides: { alt: string; src: string; srcSet: string; fullWidth?: boolean; position?: string }[] = [
   {
+    alt: "Three rows of brass wall plaques with a round peacock-boat plaque at the center",
+    src: "/images/hero-brass-wall-1584.webp",
+    srcSet: "/images/hero-brass-wall-480.webp 480w, /images/hero-brass-wall-800.webp 800w, /images/hero-brass-wall-1200.webp 1200w, /images/hero-brass-wall-1584.webp 1584w",
+    fullWidth: true,
+    position: "right center",
+  },
+  {
     alt: "An Indian dining table set with brass thalis, bowls and tumblers for a shared meal",
     src: "/images/hero-pital-dining-900.webp",
     srcSet: "/images/hero-pital-dining-480.webp 480w, /images/hero-pital-dining-900.webp 900w",
