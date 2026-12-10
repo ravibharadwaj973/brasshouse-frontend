@@ -2,11 +2,19 @@
 
 import { useEffect, useState } from "react";
 
-const slides: { alt: string; src: string; srcSet: string; fullWidth?: boolean; position?: string }[] = [
+const slides: { alt: string; src: string; srcSet: string; mobileSrcSet?: string; fullWidth?: boolean; position?: string }[] = [
   {
     alt: "Three rows of brass wall plaques with a round peacock-boat plaque at the center",
     src: "/images/hero-brass-wall-1584.webp",
     srcSet: "/images/hero-brass-wall-480.webp 480w, /images/hero-brass-wall-800.webp 800w, /images/hero-brass-wall-1200.webp 1200w, /images/hero-brass-wall-1584.webp 1584w",
+    fullWidth: true,
+    position: "right center",
+  },
+  {
+    alt: "Radha–Krishna artwork and an ivory Roman numeral clock in an antique brass-tone frame",
+    src: "/images/hero-radha-krishna-1584.webp",
+    srcSet: "/images/hero-radha-krishna-1200.webp 1200w, /images/hero-radha-krishna-1584.webp 1584w",
+    mobileSrcSet: "/images/hero-radha-krishna-mobile-480.webp 480w, /images/hero-radha-krishna-mobile-800.webp 800w",
     fullWidth: true,
     position: "right center",
   },
@@ -63,13 +71,11 @@ export default function HeroCarousel() {
   return <div className="hero-image" role="group" aria-label="Pital in everyday life"
     onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovered(true); }}
     onPointerLeave={() => setHovered(false)}>
-    {slides.map(({ alt, src, srcSet, fullWidth, position }, index) => {
+    {slides.map(({ alt, src, srcSet, mobileSrcSet, fullWidth, position }, index) => {
       if (index !== shown && index !== requested && index !== outgoing) return null;
       const active = index === shown;
       const phase = active ? (outgoing === undefined ? "current" : "entering") : index === outgoing ? "leaving" : "loading";
-      return <div key={src} className="hero-frame" data-phase={phase} aria-hidden={!active}
-        onAnimationEnd={phase === "entering" ? () => setOutgoing(undefined) : undefined}>
-        <img className={fullWidth ? "hero-slide" : "hero-slide hero-slide-feature"}
+      const photo = <img className={fullWidth ? "hero-slide" : "hero-slide hero-slide-feature"}
           data-visible={active}
           src={src} srcSet={srcSet} sizes={fullWidth ? "100vw" : "(max-width: 790px) 100vw, 60vw"}
           alt={alt} width={fullWidth ? 1584 : 900} height={fullWidth ? 672 : 600}
@@ -84,7 +90,13 @@ export default function HeroCarousel() {
             if (requested !== index || active) return;
             setRequested(shown);
             setPlaying(false);
-          }}/>
+          }}/>;
+      return <div key={src} className="hero-frame" data-phase={phase} aria-hidden={!active}
+        onAnimationEnd={phase === "entering" ? () => setOutgoing(undefined) : undefined}>
+        {mobileSrcSet ? <picture>
+          <source media="(max-width: 790px)" srcSet={mobileSrcSet} sizes="100vw"/>
+          {photo}
+        </picture> : photo}
       </div>;
     })}
   </div>;
