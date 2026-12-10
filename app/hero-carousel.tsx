@@ -19,12 +19,6 @@ const slides: { alt: string; src: string; srcSet: string; mobileSrcSet?: string;
     position: "right center",
   },
   {
-    alt: "An Indian dining table set with brass thalis, bowls and tumblers for a shared meal",
-    src: "/images/hero-pital-dining-900.webp",
-    srcSet: "/images/hero-pital-dining-480.webp 480w, /images/hero-pital-dining-900.webp 900w",
-    position: "center 68%",
-  },
-  {
     alt: "Brass botanical wall art and sconces above a teak console in an Indian home",
     src: "/images/hero-pital-wall-900.webp",
     srcSet: "/images/hero-pital-wall-480.webp 480w, /images/hero-pital-wall-900.webp 900w",
